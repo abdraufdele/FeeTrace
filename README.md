@@ -1,18 +1,226 @@
 # FeeTrace
 
-**Know the fee before you deposit. See the change before it takes effect.**
+![FeeTrace — Know the fee. Keep the promise.](docs/assets/feetrace-banner.svg)
 
-FeeTrace gives a Stellar wallet or Earn provider a way to commit to a maximum performance fee and advance notice on a participating DeFindex vault. Savers can inspect the policy, follow a proposed change and simulate an exit. The Testnet example uses controlled synthetic yield and a three-minute demo notice.
+**Enforceable performance-fee caps and advance notice for Stellar DeFindex savings vaults, with a verifiable fee passport and an actionable withdrawal preview.**
 
-[90-second walkthrough](docs/walkthrough.md) · [Evidence manifest](evidence/manifest.json) · [Transaction ledger](docs/evidence.md) · [Threat model](docs/threat-model.md)
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-245af4)](https://www.stellar.org/) [![CI](https://github.com/abdraufdele/FeeTrace/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/abdraufdele/FeeTrace/actions/workflows/check.yml) [![MIT](https://img.shields.io/badge/license-MIT-097969)](LICENSE)
 
-**Start with the [notice-period withdrawal](https://stellar.expert/explorer/testnet/tx/508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad).** The saver exited 15 seconds after the proposal. The new rate took effect 185 seconds later. [Submission summary](docs/submission.md) · [Validation and gaps](docs/validation.md)
+[Judge walkthrough](#90-second-judge-walkthrough) · [The problem](#1-the-problem) · [Architecture](#4-architecture) · [On-chain evidence](#6-on-chain-evidence) · [Run locally](#8-setup-and-verification) · [SDK](#7-developer-integration) · [Limitations](#10-known-limitations)
 
-## Try it signed out
+## Judge summary
 
-Use Node 22.19.0 and npm from the project root. On Windows, use npm.cmd if PowerShell blocks npm.ps1.
+**What if the savings fee you agreed to could change tomorrow without warning?** FeeTrace makes the fee terms a contract-enforced commitment instead of just a number in an interface.
 
-```sh
+| What FeeTrace demonstrates | Status |
+| --- | --- |
+| Actual DeFindex vault + immutable FeeTrace manager policy | Deployed on Stellar Testnet |
+| Fee above the configured ceiling / premature execution | Rejected in recorded simulations |
+| Real saver withdrawal during the notice period | [Confirmed, 50 FTUSD](https://stellar.expert/explorer/testnet/tx/508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad) |
+| Permitted 10% → 18% fee change after notice | [Confirmed execution](https://stellar.expert/explorer/testnet/tx/5eee047f6139e870b25e9a1c40e4ba8b7ace544beff4f048bae3f328ed6f0e74), rate readback in [evidence](docs/evidence.md) |
+| Old-rate recognition checkpoint + fee split | Reconciled against controlled synthetic Testnet gains |
+| Local static application, typed SDK, mobile/desktop checks | Passed; signed-out preview available |
+| Code quality | 10 Rust regressions, 6 SDK test groups, 25 P2 receipts checked; [CI passed for engineering release cf4135a](https://github.com/abdraufdele/FeeTrace/actions) |
+
+**Read the [90-second demo script](docs/walkthrough.md), inspect [transaction evidence](docs/evidence.md), or [run the application](#8-setup-and-verification).** The separate Mainnet view is read-only. Extension wallet signing, independent market validation and production audit remain unverified. Testnet yield is synthetic, not a real-world return.
+
+## 1. The problem
+
+Imagine you put your money into a savings app. You earn **$10**. The provider originally charges 10% of your earnings, so you keep **$9**.
+
+If the operator changes that performance fee to 25%, you would keep **$7.50** on the same illustrative $10 of earnings. In a conventional mutable-fee vault, the operator may have the authority to change the rate without an enforced waiting period.
+
+The challenge is not that charging fees is wrong. Wallets need a sustainable business model. The challenge is making the fee terms inspectable, enforceable and predictable.
+
+```mermaid
+flowchart LR
+    A["Saver earns $10"] --> B["Original fee: 10%"]
+    B --> C["Saver keeps $9"]
+    A --> D["Fee becomes 25%"]
+    D --> E["Saver keeps $7.50"]
+    E --> F["Illustrative surprise without notice"]
+```
+
+These dollar amounts are an illustration, not a claim about a particular savings app or market return. Performance fees are charged on recognized gains in the supported vault, not as an extra charge on principal.
+
+## 2. The solution
+
+FeeTrace adds three connected capabilities to a **participating DeFindex vault**:
+
+| Capability | What it means to a saver |
+| --- | --- |
+| **Fee passport** | Check the current fee, maximum fee, notice period, evidence freshness and whether the policy is actually verified. |
+| **On-chain fee covenant** | A dedicated Soroban contract controls the vault's fee changes. A proposed rate above the fixed cap is rejected; valid changes must wait. |
+| **Exit preview and receipt** | See the exact simulated withdrawal under current conditions and inspect a confirmed Testnet receipt. Liquidity is not reserved or guaranteed. |
+
+A wallet operator chooses the cap and notice period at deployment. The operator schedules or cancels proposals; the covenant, not the operator's ordinary wallet, holds the protected vault's manager role. The covenant cannot arbitrarily forward calls or upgrade itself. After the notice period, anyone may execute the exact pending proposal.
+
+**Who benefits?** Savers can make more informed choices; Earn product teams can offer credible fee disclosures; developers can read policy and simulate withdrawals with a typed integration rather than duplicate the evidence logic.
+
+## 3. Why this matters on Stellar
+
+[DeFindex](https://www.defindex.io/) provides yield infrastructure for wallets and fintechs. Stellar's [composability case study](https://stellar.org/blog/developers/composability-on-stellar-from-concept-to-reality) describes wallets using it to offer savings experiences. [Beans Earn terms](https://www.beansapp.com/earn-balances-terms-and-conditions) disclose a fee retained from vault yield. These are real integration opportunities, not evidence that those companies use FeeTrace.
+
+The underlying DeFindex manager can change performance fees via `lock_fees`. FeeTrace uses that existing interface and constrains the manager itself rather than inventing a new savings protocol.
+
+### The design contribution
+
+| Prior approach | FeeTrace's scope |
+| --- | --- |
+| Fee dashboards such as [WhaleHub](https://whalehub.io/blog/defindex-vaults-compared) | A fee observation is paired with a verified, enforceable DeFindex policy and an exit preview. |
+| General-purpose Stellar [timelocks](https://docs.openzeppelin.com/stellar-contracts/governance/timelock-controller) | Fixed target binding, immutable cap and delay, exact proposal identity, and a recognized-gain checkpoint specialized to DeFindex. No arbitrary call forwarding. |
+| [Templar's Stellar vault governance](https://docs.templarfi.org/guide/curator-guide.html) and [Morpho Vault V2](https://docs.morpho.org/learn/concepts/vault-v2/) | Delayed administrative changes already exist. FeeTrace focuses on a participating DeFindex deployment and evidence that its consumer interface can verify. |
+
+No claim is made that timelocks or fee caps are globally novel. FeeTrace does not automatically protect existing vaults or establish product-market fit. The [validation plan](docs/validation.md) records the remaining market evidence.
+
+## 4. Architecture
+
+```mermaid
+flowchart LR
+    S["Saver"]
+    W["Wallet / Earn app"]
+    UI["FeeTrace UI + typed SDK"]
+    RPC["Stellar RPC"]
+    O["Vault operator"]
+    P["FeeTrace covenant"]
+    V["DeFindex vault"]
+    Y["Upstream yield strategy"]
+    E["On-chain records"]
+
+    S --> W
+    W --> UI
+    UI -->|"Read passport / simulate exit"| RPC
+    RPC --> P
+    RPC --> V
+    O -->|"Schedule or cancel"| P
+    P -->|"Exclusive manager fee authority"| V
+    V --> Y
+    V -->|"Shares / token transfers"| S
+    P --> E
+    V --> E
+    E --> UI
+```
+
+The vault retains the assets and issues shares. The covenant holds manager authority over fee changes, not custody of saver funds. The UI verifies the allowlisted deployment against fresh executable hashes, binding, roles, policy and vault state. See [deployment design](docs/deployment.md) and [threat model](docs/threat-model.md).
+
+### Proposal lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Unbound
+    Unbound --> Active : bind once
+    Active --> Pending : operator schedules valid fee
+    Pending --> Active : operator cancels
+    Pending --> Eligible : ledger time reaches earliest
+    Eligible --> Active : execute exact proposal
+    Eligible --> Active : operator cancels
+    Active --> Active : old proposals rejected
+```
+
+Eligibility is not activation. The current rate remains unchanged until successful execution. The same state machine applies to both increases and decreases in this MVP.
+
+## 5. Core mechanism
+
+All financial amounts are integer base units, and fee rates use basis points (100 bps = 1%). The Testnet policy has a **2,000 bps maximum** and a **180-second demo notice**. A deployment can choose a longer notice; the demo setting is not a recommendation for production.
+
+```mermaid
+sequenceDiagram
+    actor O as Operator
+    participant C as FeeTrace covenant
+    participant V as DeFindex vault
+    actor S as Saver
+    O->>C: schedule(id, newRate)
+    C->>V: Verify manager and old rate
+    C-->>O: Pending proposal and earliest time
+    S->>V: Withdraw during notice if liquidity permits
+    S->>C: execute(id) after earliest time
+    C->>V: report()
+    C->>V: lock_fees(None): old rate
+    C->>V: lock_fees(Some(newRate))
+    C->>V: Verify new fee readback
+    C-->>S: Execution event
+```
+
+The execution is atomic. If a checkpoint or fee write fails, the policy cannot record a misleading successful change. Only the gains recognized by the strategy at the checkpoint are covered; unharvested yield may cross the boundary.
+
+In the controlled P2 run, the strategy recognized **2,750 base units** of synthetic gains. The old 10% rate locked **275** units rather than the **495** units that applying 18% would have locked. Of the 275, **207** went to the fee receiver and **68** to the protocol. The protocol cut is part of the performance fee, not an extra charge. See the exact [accounting and execution metadata](docs/evidence.md).
+
+## 6. On-chain evidence
+
+### The decision that actually happened
+
+The public Testnet deployment from **27 December 2026** shows the difference between an ordinary vault and a protected one.
+
+```mermaid
+flowchart TD
+    A["Ordinary vault: 10% fee"] -->|"Manager sets 25%"| B["25% immediately"]
+    C["Protected vault: 10% fee"] -->|"Propose 18% at 11:54:15 UTC"| D["Notice: fee remains 10%"]
+    D -->|"11:54:30 UTC"| E["Saver withdraws 50 FTUSD"]
+    D -->|"11:57:15 UTC"| F["Proposal eligible"]
+    F -->|"11:57:35 UTC: execute"| G["Old-rate checkpoint; 18% now active"]
+```
+
+| Event | Ledger | Verify independently |
+| --- | ---: | --- |
+| Ordinary control vault: 10% → 25% immediately | 6469729 | [Control transaction](https://stellar.expert/explorer/testnet/tx/aa863de1ec3574e428f3f6cfffaa389e01b4f572ec2f53236165c8ad4a28c1ff) |
+| Deposit 400 FTUSD into protected vault | 6469741 | [Deposit transaction](https://stellar.expert/explorer/testnet/tx/564936b91a7ff0e24aa9cb709751fe85f330a27683a55e30a333bf1d611d7a86) |
+| Proposal 1: 10% → 18%, 20% ceiling | 6469759 | [Schedule transaction](https://stellar.expert/explorer/testnet/tx/de4a3dfb722106f6a20a837d6fac9a38ad806642da30f7b58281091b8fc1185b) |
+| Notice exit: 50 shares burned, 50 FTUSD transferred | 6469762 | [Withdrawal transaction](https://stellar.expert/explorer/testnet/tx/508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad) |
+| Execute after eligibility; lock old-rate gain | 6469799 | [Execution transaction](https://stellar.expert/explorer/testnet/tx/5eee047f6139e870b25e9a1c40e4ba8b7ace544beff4f048bae3f328ed6f0e74) |
+| Distribute 275 locked units | 6469809 | [Distribution transaction](https://stellar.expert/explorer/testnet/tx/391c7d5015b4fdeff573a4bf798a04d60e05605bc3db318141807cf8a9767bbf) |
+| Post-change withdrawal | 6469812 | [10 shares for 10.0000068 FTUSD](https://stellar.expert/explorer/testnet/tx/5e9a25ce7ba9cb2850c1d0aa6c14cc465cdb4a3a6c67f17bed3a5266ad3d260d) |
+| Separate browser-driven, CLI-signed withdrawal | 6472753 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c) |
+
+The last transaction charged **0.001487 test XLM**. The browser test used an isolated local Stellar CLI wallet adapter, not an independently verified Varial/Freighter extension. The test adapter is excluded from the public build. Negative cases were rejected in **simulations**, not submitted transactions.
+
+### Deployed contract addresses
+
+| Contract | Stellar Testnet |
+| --- | --- |
+| FeeTrace policy | [CDJN32IM…SUPRV3U](https://stellar.expert/explorer/testnet/contract/CDJN32IMWMGXGMXU6XZ7ASZOUWF6OKDRZIKZA2PUTQ32R4U2QSUPRV3U) |
+| Protected DeFindex vault | [CD55V6TU…4OUHV5](https://stellar.expert/explorer/testnet/contract/CD55V6TUH63ASSJYXKBPM57M35LYDPO6DURYUHW4BGL3SBSRS34OUHV5) |
+| Control vault | [CBOS4IW6…IQNRM](https://stellar.expert/explorer/testnet/contract/CBOS4IW6F6KJ2MDRVDPYVAABEI5PHKHUBOWSPBGPFW4OV2GI2UPIQNRM) |
+| Fixed APR strategy (synthetic) | [CDPMRVXL…BAX7TF](https://stellar.expert/explorer/testnet/contract/CDPMRVXLLMP4RGXRDEWWJITN5G4XDAUMLSADGNIBOOSSEE7A4QBAX7TF) |
+| FTUSD test asset | [CCZNNRJ2…ZYBB](https://stellar.expert/explorer/testnet/contract/CCZNNRJ23MTU6KFV24BZNH2DJPEAD7XRJODS5BAEIOPKFMTI22NGZYBB) |
+
+Full IDs, code hashes, proposal details, ledgers and raw event data are retained in the [evidence manifest](evidence/manifest.json), [25 transaction records](evidence/testnet.json), [execution metadata](evidence/execute-meta.xdr) and [P4 withdrawal](evidence/p4-withdrawal.json). The archive is dated proof, not current state. [Stellar RPC transaction history](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction) may expire.
+
+## 90-second judge walkthrough
+
+1. **0–15 seconds:** Explain the $10 savings example and the problem of changing a fee without an enforceable notice.
+2. **15–35 seconds:** Open Fee passport. Verify the Testnet deployment's last observed 18% fee, 20% maximum and three-minute notice with a fresh live check. If RPC is unavailable, use clearly dated on-chain proof.
+3. **35–55 seconds:** Compare the control transaction with the protected proposal. Show the successful 50 FTUSD exit during notice and the later successful execution. Inspect the rejected simulations separately.
+4. **55–75 seconds:** Select Preview withdrawal signed out. Inspect exact share amount, minimum output, freshness and the recorded receipt. There is no need to connect a wallet just to review the proof.
+5. **75–90 seconds:** Show the typed SDK, [passing CI](https://github.com/abdraufdele/FeeTrace/actions), manifest and the specific scope limitations.
+
+Open the [full walkthrough](docs/walkthrough.md) and [submission summary](docs/submission.md). **Website deployment is not yet recorded in this README.** The static build is prepared; run locally below until a verified public URL is available.
+
+## 7. Developer integration
+
+The frontend is **TypeScript + Vite**, plain HTML/CSS (not a traditional backend or React framework). Contract logic is **Rust + Soroban**; the integration uses Stellar JS SDK, RPC and the Freighter-compatible wallet API.
+
+A wallet can reuse the [Earn example](examples/earn.ts) and [typed SDK](src/sdk.ts):
+
+```ts
+import { passport, preview, units, vault } from './src/sdk.ts'
+
+export async function earnExit(account: string, shares: string) {
+  const state = await passport('testnet', vault)
+  if (state.status !== 'verified') throw Error('Policy unavailable')
+  const quote = await preview({
+    network: 'testnet', vault, account, shares: units(shares),
+  })
+  return { state, quote }
+}
+```
+
+Quotes are account-, asset-, share-, vault- and network-specific. Before signing, the adapter checks selection, recent ledger evidence, fee ceiling, exact simulation and signed transaction envelope. A failed or unavailable result is not treated as approved. See [integration guide](docs/integration.md) for `withdraw`, `receipt`, intent invalidation and the single-asset/idle-liquidity scope.
+
+## 8. Setup and verification
+
+Use Node **22.19.0** with the committed lockfile. No credentials, wallet or funds are required for the standard judge walkthrough.
+
+```bash
 git clone https://github.com/abdraufdele/FeeTrace.git
 cd FeeTrace
 npm ci --ignore-scripts
@@ -20,43 +228,55 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open [the local preview](http://127.0.0.1:4173/) or jump to [dated proof](http://127.0.0.1:4173/#proof). The static output is in `dist/`. Live checks require Stellar RPC. If history expires, use the offline checks below.
+Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or the [proof section](http://127.0.0.1:4173/#proof). Use `npm.cmd` on Windows if PowerShell blocks `npm.ps1`. Production output is `dist/`. Live checks need Stellar RPC; recorded proof remains available without it. Netlify settings are committed in [netlify.toml](netlify.toml).
 
-1. Inspect **Fee passport**. The Testnet vault has a 20% cap. Both increases and decreases require 180 seconds of notice. A scheduled change stays pending until someone executes it.
-2. Select **Preview withdrawal** to simulate the exact call for the public demo account. Previewing requires no signature. Liquidity is not reserved.
-3. Select **Check receipt on Testnet** for the dated 50 FTUSD exit. Open **On-chain proof** to compare the control vault, rejected simulations and confirmed transactions. The separate Mainnet view is read-only.
+### Verify without making transactions
 
-## What the ledger shows
-
-| Testnet event on 27 Dec 2026 | Evidence |
+| Command | Purpose |
 | --- | --- |
-| Ordinary manager changed 10% to 25% immediately | [Control · 6469729](https://stellar.expert/explorer/testnet/tx/aa863de1ec3574e428f3f6cfffaa389e01b4f572ec2f53236165c8ad4a28c1ff) |
-| Operator proposed 10% to 18% on the protected vault | [Schedule · 6469759](https://stellar.expert/explorer/testnet/tx/de4a3dfb722106f6a20a837d6fac9a38ad806642da30f7b58281091b8fc1185b) |
-| Saver burned 50 shares for 50 FTUSD during notice | [Withdrawal · 6469762](https://stellar.expert/explorer/testnet/tx/508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad) |
-| Old 10% fee locked 275 of 2,750 recognized gain units before 18% became active | [Execution · 6469799](https://stellar.expert/explorer/testnet/tx/5eee047f6139e870b25e9a1c40e4ba8b7ace544beff4f048bae3f328ed6f0e74) |
-| Separate signed browser test burned 1 FTV for 1.0000006 FTUSD | [Withdrawal · 6472753](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c) |
+| `npm test` | Six offline SDK regression groups for policy, exact amounts, freshness and intent rejection |
+| `npm ci --prefix scripts/p2 --ignore-scripts` then `node scripts/p2/check.cjs` | Check 25 archived P2 receipts, accounting and execution metadata offline |
+| `node scripts/p2/check.cjs --rpc` | Compare archives with retained Testnet history |
+| `node --experimental-strip-types tests/receipt.ts` | Verify P4 burn, transfer and changed-share rejection |
+| `npm run live` | Live reads and unsigned exact Testnet simulation |
+| `npm run ui` and `node tests/evidence.mjs` | Desktop/mobile and intentional RPC-failure checks with Chrome and preview running |
+| `bash scripts/p1.sh` then `node scripts/hashes.mjs` | Build all three pinned WASMs and run ten contract regressions using Linux/WSL, Rust 1.85.1 |
+| `node scripts/release-check.mjs` | Run after build; check source/output/history patterns, manifest digests and archived receipt |
 
-The later Chrome test used an isolated adapter to the local Stellar CLI wallet. The transaction and signature were real. **Freighter and Varial extension signing remain unverified.** The test adapter is excluded from the site. RPC history can expire. Archived records are dated evidence only.
+See [CI workflow](.github/workflows/check.yml), [reproduction scripts](scripts/p2/README.md) and [detailed checks](docs/evidence.md). The separate deployment and signing scripts make Testnet writes; do not run them as part of ordinary read-only verification.
 
-The protocol took 68 of the 275 locked units. The fee receiver received 207. The covenant checkpoints gains visible to the strategy at execution. It cannot guarantee when unharvested yield is recognized, liquidity, principal or a return.
+## 9. Security and code quality
 
-## Verify without making transactions
+The focus is a small policy contract with a narrow authority surface, reproducible artifacts and explicit failure handling.
 
-| Command | Scope |
+- Constructor configuration is fixed; binding is one-time and checks vault manager and rate.
+- Direct manager calls, rotation, above-cap proposals, early execution, unauthorized scheduling, stale IDs, cancellation, replay, drift and overflow are covered by focused regressions and/or simulations.
+- A failed checkpoint and liquidity-shortfall rollback are exercised against the pinned real DeFindex implementation in the SDK host.
+- The protected vault is non-upgradeable. Other roles and strategy risk remain separate trust boundaries.
+- The verified badge fails closed on missing or substituted identity/state, stale RPC evidence or wrong network. The supported public Mainnet example is read-only and cannot show a FeeTrace verified badge.
+- Node dependency audits reported zero known vulnerabilities at release; the secret-pattern scan and deterministic static build passed. These checks are not an audit or absolute guarantee.
+
+| Reviewer resource | Location |
 | --- | --- |
-| `npm test` | Exact amounts, policy identity, expiry and intent rejection |
-| `node scripts/release-check.mjs` | Source and build patterns, recorded digests and P4 receipt events after build |
-| `npm ci --prefix scripts/p2 --ignore-scripts` then `node scripts/p2/check.cjs` | Offline P2 accounting, events and execution metadata |
-| `node scripts/p2/check.cjs --rpc` | Compare the 25 P2 records with retained Testnet history |
-| `node --experimental-strip-types tests/receipt.ts` | Check the P4 receipt and reject changed shares |
-| `npm run live` | Live reads and unsigned Testnet simulation through the pre-sign check |
-| `npm run ui` and `node tests/evidence.mjs` | Chrome against the running preview, including deliberate RPC failures |
-| `bash scripts/p1.sh` then `node scripts/hashes.mjs` | Build pinned WASMs and run the regression fixture on Linux or WSL |
+| Policy source and focused fixture | [covenant](covenant/) |
+| Client and interface | [src](src/) |
+| Public transaction data | [evidence](evidence/) |
+| Testnet reproduction | [scripts/p2](scripts/p2/) |
+| Security assumptions | [threat model](docs/threat-model.md) |
+| Rubric evidence and open gaps | [validation](docs/validation.md) |
 
-See [toolchain and deployment design](docs/deployment.md), [typed SDK](docs/integration.md), [Earn example](examples/earn.ts), [release evidence](docs/evidence.md) and [CI](.github/workflows/check.yml). No deployment or funding is needed for verification. The archived wallet test and deployment scripts are separate from the read-only checks.
+## 10. Known limitations
 
-## Source and licenses
+- The proof uses a non-upgradeable, explicitly bound DeFindex Testnet vault with a prefunded fixed-APR strategy. The gain amounts are controlled synthetic yield, not production savings performance.
+- No independent saver or operator trial, partner integration, or adoption is claimed. The distribution hypothesis is through existing Earn providers.
+- No production security audit, archival restoration drill, guaranteed principal, guaranteed liquidity or guarantee of returns. The checkpoint covers recognized gains only.
+- Connecting a wallet does not fund it. The supported exit needs the actual Testnet shares, trustline and test XLM. Extension signing remains unverified; the confirmed browser-driven test used the CLI adapter.
+- One single-asset, idle-liquidity withdrawal path; no generic cross-vault protection or Mainnet signing. Fee protection requires appropriate operator cooperation and deployment configuration.
 
-- [Covenant](covenant/src/lib.rs), [SDK](src/sdk.ts), [site](src/main.ts) and independently authored FeeTrace code by abdraufdele are under the [MIT license](LICENSE).
-- The vault and fixed APR strategy come from [DeFindex stellar-contracts at 3b1938e](https://github.com/defindex-io/stellar-contracts/tree/3b1938ecef02b18bf20166fabbbbc451029ec24d). The workspace declares GPL-3.0. The disposable fixture overlays tests only. The release source and site exclude upstream archives and WASMs. Keep the upstream license, notices and corresponding source with any separate distribution that requires them. No third-party code is relicensed.
-- The production build generates `dist/THIRD-PARTY.txt` with dependency licenses. No public deployment, independent audit, user adoption or market return is claimed.
+## 11. Team and license
+
+Built by **[abdraufdele](https://github.com/abdraufdele)** for Stellar Hacks: Full Orbit 2026.
+
+Independently authored FeeTrace covenant, SDK and app: [MIT License](LICENSE). The upstream vault and fixed APR strategy are from [DeFindex stellar-contracts at 3b1938e](https://github.com/defindex-io/stellar-contracts/tree/3b1938ecef02b18bf20166fabbbbc451029ec24d), whose workspace declares GPL-3.0. The reproducible fixture overlays tests only; no third-party code is relicensed. The release excludes upstream archives and WASMs and generates `dist/THIRD-PARTY.txt` for dependency licenses.
+
+**FeeTrace: Know the fee. Keep the promise.**
