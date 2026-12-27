@@ -8,6 +8,17 @@ covenant uses a separate lock derived from the same SDK resolution. Preserve
 upstream GPL-3.0 terms and corresponding sources for vault and strategy distribution.
 The independent covenant is authored by abdraufdele.
 
+## Reproducing the deployed bytes
+
+Soroban SDK 22.0.6 embeds absolute paths for panic locations in the covenant.
+The original Testnet WASM contains the registry prefix
+`/home/abdraufdele/.cargo/registry/src`. The script uses Rust's
+`--remap-path-prefix` for that build so a different Linux home directory
+produces the same paths. This does not require creating that directory.
+Use the default crates.io registry and a clean toolchain, then run
+`node scripts/hashes.mjs` to compare all three unmodified binaries against
+the archived deployment.
+
 ## Bootstrap for Testnet only
 
 1. Record network passphrase, ledger, deployer, fresh salts and three local WASM

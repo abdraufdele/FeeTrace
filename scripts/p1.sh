@@ -13,7 +13,11 @@ lock=abb49bc56e73e2008909200e4fe63060502f5191693db9a42732de0c3dd53e49
 echo "$lock  $work/Cargo.lock" | sha256sum -c -
 export CARGO_TARGET_DIR="${FT_TARGET:-$PWD/.build/target}"
 flags=(--locked --release --target wasm32v1-none)
-cargo +1.85.1 build "${flags[@]}" --manifest-path covenant/Cargo.toml
+# SDK panic locations include absolute registry paths in the deployed covenant.
+# Map the build input path only. Never edit the WASM or the pinned digest.
+registry="${CARGO_HOME:-$HOME/.cargo}/registry/src"
+CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$registry=/home/abdraufdele/.cargo/registry/src" \
+  cargo +1.85.1 build "${flags[@]}" --manifest-path covenant/Cargo.toml
 cargo +1.85.1 build "${flags[@]}" --manifest-path "$work/Cargo.toml" -p fixed_apr_strategy -p defindex-vault
 for name in feetrace fixed_apr_strategy defindex_vault; do
   cp "$CARGO_TARGET_DIR/wasm32v1-none/release/$name.wasm" .build/
