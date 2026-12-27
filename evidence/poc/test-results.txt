@@ -1,0 +1,28 @@
+   Compiling defindex-vault v0.1.0 (/tmp/feetrace-current/vault)
+warning: unused variable: `strategy_invested_funds`
+   --> vault/src/lib.rs:449:13
+    |
+449 |         let strategy_invested_funds = fetch_strategy_invested_funds(&e, &strategy_address, true)?;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_strategy_invested_funds`
+    |
+    = note: `#[warn(unused_variables)]` on by default
+
+warning: function `test_mint_shares` is never used
+   --> vault/src/deposit.rs:114:8
+    |
+114 | pub fn test_mint_shares(
+    |        ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: `defindex-vault` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 5.03s
+     Running unittests src/lib.rs (target/debug/deps/defindex_vault-4871728cd66c8b07)
+
+running 2 tests
+Writing test snapshot file for test "test::unprotected_manager_can_change_fee_immediately" to "test_snapshots/test/unprotected_manager_can_change_fee_immediately.1.json".
+test test::unprotected_manager_can_change_fee_immediately ... ok
+Writing test snapshot file for test "test::protected_manager_requires_delay_and_cap_and_blocks_direct_operations" to "test_snapshots/test/protected_manager_requires_delay_and_cap_and_blocks_direct_operations.1.json".
+test test::protected_manager_requires_delay_and_cap_and_blocks_direct_operations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s

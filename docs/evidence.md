@@ -1,0 +1,243 @@
+# FeeTrace evidence | 2026-12-27
+
+P0 supplied native fixture 2/2. See ../evidence/poc/test-results.txt.
+No strategy in P0. P1 uses the same role mapping and per-invocation authorization
+pattern in a disposable copy of the actual vault.
+
+## P1 local builds
+
+Upstream https://github.com/defindex-io/stellar-contracts at
+3b1938ecef02b18bf20166fabbbbc451029ec24d. Original Cargo.lock SHA-256
+abb49bc56e73e2008909200e4fe63060502f5191693db9a42732de0c3dd53e49.
+Rust 1.85.1, SDK 22.0.6, WSL Linux, release wasm32v1-none. No optimizer
+postprocessing. See [deployment design](deployment.md).
+
+| .build artifact | SHA-256 |
+| --- | --- |
+| feetrace.wasm | e373c952ccf4f6a3a2904986db3452a1ba678c857a1a26364ae2edfc5848dc04 |
+| defindex_vault.wasm | f635f378297b3abef3366ac3571c0af6b2d7c3cc5e8e29d9fa61f2d467c15ac8 |
+| fixed_apr_strategy.wasm | 0bebf8f004962fcb803955a26f614732c529ced2d8a3c9dc8406a1b72d646bdf |
+
+`python3 scripts/exports.py .build/feetrace.wasm` passed. Function exports
+were __constructor, policy, bind, schedule, cancel, execute and the SDK 22.0.6
+metadata linker _ (soroban-sdk/src/lib.rs, __link_sections). No generic dispatch,
+upgrade, transfer or manager/configuration setter. The vault itself retains
+its original API. Its upgrade guard is separate from manager authorization.
+
+No network transactions, deployment, audit, live yield or resource-cost proof.
+
+## P1 regression result
+
+`FT_TARGET=/tmp/ft-wasm FT_NATIVE=/tmp/ft-target bash scripts/p1.sh`
+passed. Both upstream lock checks OK. The script builds with
+`cargo +1.85.1 build --locked --release --target wasm32v1-none` per manifest,
+then runs `cargo +1.85.1 test -p defindex-vault --lib --locked test::`
+in the disposable workspace. 10 passed, 0 failed. See covenant/fixture.rs.
+An exploratory unmodified full upstream test build lacked its external test
+artifacts. Only the focused P1 suite is claimed.
+
+- Native vault and all-WASM checkpoint runs used covenant and upstream fixed
+  APR WASM in the SDK host. Deposit 315360000 base units, 315359000 shares
+  credited after minimum liquidity. Funded synthetic harvest gained 3600.
+  A test-only maximum locked fee caused old-rate locking to fail after report.
+  Report, rate and pending ID remained intact. After removing the fault, retry
+  locked 360 at 1000 bps and changed to 1800. The next harvest added 648
+  locked units before changing to zero. Protocol parameter remained 2500.
+- Exact SDK MockAuth entries for individual external actors and the nested
+  deposit transfer only. No manager authorization supplied to the covenant.
+  Control manager changed 1000 to 2500 immediately. Operator, emergency,
+  receiver, rebalance and admin direct fee, rotation and upgrade attempts
+  failed on both vault configurations. No live signatures. Unlimited local
+  test budget. Actual network resource fit is open.
+- Covered invalid constructor cap/delay, unbound, wrong address, fee and
+  manager mismatch, rebind, unauthorized actions, cap and zero, overwrite,
+  stale IDs, cancellation, replay, both notice boundaries, timestamp and ID
+  overflow, injected drift, instance renewal with a pending proposal and
+  missing policy rejection. Live archival restoration remains untested.
+
+## P2 PASS | Stellar Testnet | 2026-12-27
+
+**Controlled synthetic yield.** Protocol 30. The [Testnet manifest](../evidence/testnet.json)
+contains 25 confirmed transactions with full hashes, ledgers, UTC epoch seconds,
+source aliases/public addresses, feeCharged in stroops, return values and event
+XDR. The [execution metadata](../evidence/execute-meta.xdr) is base64 TransactionMeta
+from getTransaction. See the [reproduction instructions](../scripts/p2/README.md).
+Testnet data can reset. These observations do not establish current live state.
+
+| Instance | Testnet contract ID | Deployment ledger |
+| --- | --- | ---: |
+| Policy | CDJN32IMWMGXGMXU6XZ7ASZOUWF6OKDRZIKZA2PUTQ32R4U2QSUPRV3U | 6469711 |
+| Vault | CD55V6TUH63ASSJYXKBPM57M35LYDPO6DURYUHW4BGL3SBSRS34OUHV5 | 6469712 |
+| Control | CBOS4IW6F6KJ2MDRVDPYVAABEI5PHKHUBOWSPBGPFW4OV2GI2UPIQNRM | 6469714 |
+| Fixed APR | CDPMRVXLLMP4RGXRDEWWJITN5G4XDAUMLSADGNIBOOSSEE7A4QBAX7TF | 6469710 |
+| FTUSD SAC | CCZNNRJ23MTU6KFV24BZNH2DJPEAD7XRJODS5BAEIOPKFMTI22NGZYBB | 6469696 |
+
+Downloaded code bytes matched the three P1 SHA-256 values above before
+binding and after execution. Both vaults use the same pinned DeFindex code with
+Upgradable false. The protected manager is the covenant. Separate emergency,
+rebalance, receiver and protocol identities are recorded under keys. For this
+single-asset deployment the router slot is an account, disabling swaps.
+Binding confirmed at 6469728. The control operator immediately changed the
+control from 1000 to 2500 bps at 6469729. No control funds were invested.
+
+### Confirmed timeline and receipt
+
+| Event | Ledger | Observed result |
+| --- | ---: | --- |
+| [Deposit](https://stellar.expert/explorer/testnet/tx/564936b91a7ff0e24aa9cb709751fe85f330a27683a55e30a333bf1d611d7a86) | 6469741 | 400 FTUSD in, 399.9999000 shares to saver and 0.0001000 minimum shares to vault |
+| Invest | 6469742 | 315.36 FTUSD transferred to the upstream strategy |
+| [Schedule](https://stellar.expert/explorer/testnet/tx/de4a3dfb722106f6a20a837d6fac9a38ad806642da30f7b58281091b8fc1185b) | 6469759 | ID 1, 1000 to 1800 bps under a 2000 bps cap, 11:54:15 UTC |
+| Notice deposit | 6469760 | 10 FTUSD in, 10 shares minted |
+| [Notice withdrawal](https://stellar.expert/explorer/testnet/tx/508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad) | 6469762 | 50 shares burned for 50 FTUSD at 11:54:30 UTC |
+| Harvest | 6469797 | 11:57:25 UTC, eligible since 11:57:15 after the 180-second demo notice. Active fee still 1000 bps |
+| [Execute](https://stellar.expert/explorer/testnet/tx/5eee047f6139e870b25e9a1c40e4ba8b7ace544beff4f048bae3f328ed6f0e74) | 6469799 | Saver executed at 11:57:35 UTC. Report locked 275 units and policy cleared ID 1. Readback at 6469803 returned (1800, 2500) |
+| [Distribute](https://stellar.expert/explorer/testnet/tx/391c7d5015b4fdeff573a4bf798a04d60e05605bc3db318141807cf8a9767bbf) | 6469809 | Strategy returned 275 units. Receiver got 207, protocol got 68, outstanding lock returned to zero |
+| [Post-change withdrawal](https://stellar.expert/explorer/testnet/tx/5e9a25ce7ba9cb2850c1d0aa6c14cc465cdb4a3a6c67f17bed3a5266ad3d260d) | 6469812 | 10 shares burned for 10.0000068 FTUSD |
+
+FTUSD and shares have seven decimals. The strategy was prefunded with
+100 synthetic FTUSD. The 1000 bps fixed APR calculation on 3,153,600,000
+units over 275 seconds produced 2,750 units. Harvest increased the vault's
+strategy position without moving tokens. The execution metadata shows a
+single transition from 3,153,600,000 to 3,153,602,750 reported units and
+0 to 275 locked. Applying the new rate would have locked 495. Only recognized
+gains in this run are covered. Unharvested gains can cross a checkpoint.
+
+The protocol took floor(275 x 2500 / 10000) = 68 from the performance fee.
+Net vault assets before the second exit were 3,600,002,475 units against
+3,600,000,000 share units. The proportional payout rounded down to 100,000,068.
+Both exits used their exact simulated output as minimum, idle liquidity checks,
+enforced re-simulation, expiry and matching transaction hashes. Both were partial.
+The saver retained 349.9999000 shares. The vault retained 0.0001000 shares.
+
+Final FTUSD across saver 650.0000068, vault 34.6399932, strategy 415.3599725,
+receiver 0.0000207 and protocol 0.0000068 sums to 1100.0000000. The remaining
+strategy position of 315.3602475 is included in the strategy balance.
+Separate test XLM feeCharged totals were 32.5785011 across the run and
+0.1113356 for the saver, including 0.0014870 per withdrawal.
+
+### Failed simulations only
+
+No negative case was submitted. At 6469729 the 2001 bps proposal returned
+contract #5, direct fee and manager changes returned Auth InvalidAction, and
+upgrade with the uploaded strategy hash returned #126. At 6469759 early
+execution returned #7. At 6469806 replay returned #6. The additional authChecks
+at 6469804-6469806 used explicit operator source-account authorization with
+enforcement. The same fee and rotation invocations succeeded in control
+simulations and failed on the protected vault. Upgrade failed on the immutable
+flag. Testnet does not exercise archival restoration here.
+
+Ran `node scripts/p2/run.cjs` in stages init, upload, create, inspect, bind,
+fund, checkpoint and all. Friendbot funding became visible on a later read.
+A local pre-schedule check initially rejected the strategy's extra harvest
+timestamp field. The corrected check verifies that field against the investment
+or harvest ledger time. No failed transaction was needed.
+
+
+Verification passed with `node scripts/p2/check.cjs` and
+`node scripts/p2/check.cjs --rpc` for all 25 confirmed records.
+`node --check scripts/p2/run.cjs` passed. The RPC comparison recomputes envelope
+hashes and checks sources, results, fees, event XDR, ledger numbers and times.
+Repeated reads of execution metadata varied in ordering of independent ledger
+keys and the diagnostic core_metrics/invoke_time_nsecs value. The comparison
+sorts changes by key, preserves within-key order and omits only that timing
+diagnostic. The saved XDR is the original observation. Failed simulations are
+local records and have no transaction hash or network confirmation.
+
+## P3 PASS | 27 Dec 2026
+
+Static TypeScript MVP and [integration notes](integration.md). No new signing
+or network writes during P3. The signed-out demo used the public P2 account.
+
+- `npm.cmd run build` passed type-checking and Vite production compilation.
+  The main chunk was 613.67 kB (130.16 kB gzip), above Vite's warning threshold.
+- `npm.cmd test` passed 4/4 offline groups for exact amounts, stale or
+  inconsistent evidence, unsupported identities and intent changes.
+- `npm.cmd run live` verified the Testnet passport at 6472644 and reported
+  no verified policy for Mainnet at 66219080. The Testnet withdrawal simulation
+  of 10 FTV at 6472645 returned 100000068 FTUSD base units. Re-simulation
+  reached the signer boundary and deliberately stopped. The retained P2
+  notice exit matched the hash, invocation, account, return, burn and transfer
+  at 6469762. Mainnet factory index 0 resolved to
+  CCFWKCD52JNSQLN5OS4F7EG6BPDT4IRJV6KODIEIZLWPM35IKHOKT6S2.
+- `npm.cmd run ui` passed against the local production preview in Chrome
+  at 1366 and 390 px. Displayed 18% Testnet fee, 20% cap, three-minute notice
+  and 20% Mainnet fee without a verified badge. Checked the dated receipt on
+  RPC, exact quote, invalid input, wallet-unavailable response, navigation,
+  Mainnet read-only mode and deliberate RPC failure. Blocked requests produced
+  expected network errors. No installed Freighter signing session was tested.
+  The pinned Freighter adapter emitted a deprecation warning on install.
+
+
+## P4 PASS | Local release checks | 27 Dec 2026
+
+[Manifest](../evidence/manifest.json) | [Preserved receipt](../evidence/p4-withdrawal.json) | [Threat model](threat-model.md) | [90-second walkthrough](walkthrough.md)
+
+### Signed Testnet withdrawal
+
+[eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c)
+confirmed at Stellar Testnet ledger **6472753**, 16:03:45 UTC.
+The preview at 6472749 showed a minimum of 1.0000006 FTUSD. Enforced simulation
+at 6472750 preceded signing. The transaction burned 1 FTV, transferred
+1.0000006 FTUSD and charged 0.001487 test XLM. It confirmed before the
+16:03:55 preview deadline and 16:04:20 transaction expiry.
+
+The earlier P4 run used headless Chrome at 390 px and an isolated Playwright
+adapter to the local Stellar CLI keystore. The funded P2 saver signed one
+transaction. The harness checked the invocation, authorization tree, signature,
+fee ceiling and expiry. Wrong network, edited shares and a declined request
+were exercised without broadcast. **Freighter and Varial extension signing
+remain unverified.** The adapter is excluded from the release.
+
+After interruption, `node --experimental-strip-types tests/receipt.ts` read
+the existing transaction via RPC and rejected a mismatched share amount.
+No additional signature, deployment or withdrawal was requested. Receipt SHA-256
+remains b00b6f4994c940257f512a8fe15232198351ffe18c7de527002a59e1575cb822.
+
+### Regression and release record
+
+- P4 rebuilt all three WASMs against the original P1 lock. The export check
+  and `node scripts/hashes.mjs` matched P1. The interrupted native compile
+  resumed using those artifacts in the disposable pinned upstream tree with
+  only the test module overlaid. `CARGO_PROFILE_TEST_DEBUG=0 cargo +1.85.1 test -p defindex-vault --lib --locked test::`
+  passed 10/10. Upstream lock SHA-256 matched before and after. The extended
+  all-WASM case accrued beyond the reserve, checked rollback of the share burn,
+  report, position and balances, then funded the shortfall and executed the
+  identical exit successfully in the SDK host.
+- `node scripts/p2/check.cjs --rpc` matched all 25 P2 receipts and archived
+  execution changes. The clean offline check also matched 25/25. The old-rate
+  lock was 275 of 2,750 synthetic units, split 207 and 68.
+- `node tests/evidence.mjs` rejected missing results, wrong passphrase,
+  missing and substituted instances, and stale health data. Negative response
+  mutations were confined to the browser tests. SDK checks now compare inner
+  instance identity with requested keys and validate account signatures.
+- Clean source-only copy from non-ignored files, since Git had zero commits
+  and all files were untracked. Both staged and unstaged tracked diffs were
+  empty. `npm.cmd ci --ignore-scripts --prefer-offline --no-audit --no-fund`
+  installed 64 packages at root and 40 under scripts/p2. An unused extraneous
+  local metadata entry was removed from the P2 lock and its offline ci dry run
+  passed. `npm.cmd test` passed 6/6. `npm.cmd run build` passed TypeScript,
+  Vite and 45 runtime license notices. Main JS SHA-256 matched the tested build
+  897eed125c429ee36a913200916b677ff85281389b513c61729545ddac41ba3c.
+- `node tests/ui.mjs` against that clean preview passed at 1366 and 390 px.
+  Testnet passport at 6473938 showed 18%, 20% cap and 3 minutes. The unsigned
+  10 FTV quote returned 10.0000068 FTUSD. Mainnet showed 20%, read-only.
+  The intentional network block produced two expected resource errors and
+  cleared the badge. No blocking UX issue observed from the 614.20 kB main
+  chunk (130.28 kB gzip). No performance benchmark or warning suppression.
+- Axios and semver overrides resolved the initial npm audit findings. Both
+  npm audits reported zero known vulnerabilities after patching. The pinned
+  Freighter API deprecation warning remains. CI is configured in
+  .github/workflows/check.yml. No remote CI run, public deployment or legal
+  certification is claimed. No upstream archive, compiled WASM, key material
+  or installed dependency tree belongs in the source release. Retain GPL-3.0
+  terms for upstream code. The ignored local Git checkout remains for builds.
+- `node scripts/release-check.mjs` passed on 50 source files and dist, with zero commits available to inspect. No matching secret patterns or excluded archives were found. Manifest digests and the archived P4 burn and transfer matched. Pattern checks cannot rule out every secret.
+
+## P5 release checks | 27 Dec 2026
+
+- A clean local Git clone on Windows with Node 22.19.0 passed `npm ci --ignore-scripts --prefer-offline --no-audit --no-fund`, `npm run build` (642 modules, 45 runtime notices), `npm test` (6/6) and `node scripts/release-check.mjs` (50 files, production output and Git history). No pattern matches. The Freighter API deprecation and 614.20 kB chunk warning remain.
+- After `npm ci --prefix scripts/p2 --ignore-scripts --prefer-offline --no-audit --no-fund`, `node scripts/p2/check.cjs` verified 25 archived transactions. A separate `node scripts/p2/check.cjs --rpc` matched the 25 against Testnet. `node --experimental-strip-types tests/receipt.ts` matched the later withdrawal at 6472753 and rejected altered shares. `node scripts/hashes.mjs` matched all three existing WASMs.
+- Signed-out Chrome ran `node tests/ui.mjs` against the clone's Vite preview on 127.0.0.1:4175 via `FEETRACE_UI_ORIGIN`. Desktop 1366×940 showed 18% / 20% / 180 seconds at ledger 6474195, matched the dated notice receipt and simulated 10 FTV for 10.0000068 FTUSD. Mobile 390×844 passed navigation and width checks. Mainnet stayed read-only. Blocking Testnet RPC caused two expected request errors, cleared verification and disabled simulation. The dated proof still matched 10 transaction hashes and ledgers and five contract links.
+- Stellar Expert returned HTTP 200 HTML for 26 transaction, five contract, one account and one ledger URLs. This checks reachability only. The record comparisons above use Stellar RPC.
+- Varial initially opened locked, then offered a Main Net connection. It was canceled without connecting or requesting a signature. Unsigned Testnet vault reads at ledger 6474236 returned total_supply 3,490,000,000 base units, balance(saver) 3,489,999,000 and balance(vault) 1,000. This leaves zero units for other accounts. No extension account was queried. The CLI-signed P4 receipt remains the latest verified browser withdrawal. No new transactions, public website or independent trials. See [validation](validation.md), [submission copy](submission.md) and [script](walkthrough.md).
+- A second clean clone with LF checkout and an offline npm cache rebuilt all eight dist files byte-for-byte. Chrome repeated the signed-out checks at ledger 6474240 with four expected network errors during the simulated outage.

@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "observed": "2026-12-27",
+  "author": "abdraufdele",
+  "network": "Test SDF Network ; September 2015",
+  "source": "https://github.com/defindex-io/stellar-contracts/tree/3b1938ecef02b18bf20166fabbbbc451029ec24d",
+  "upstreamLockSha256": "abb49bc56e73e2008909200e4fe63060502f5191693db9a42732de0c3dd53e49",
+  "rust": "1.85.1",
+  "contracts": {
+    "asset": "CCZNNRJ23MTU6KFV24BZNH2DJPEAD7XRJODS5BAEIOPKFMTI22NGZYBB",
+    "strategy": "CDPMRVXLLMP4RGXRDEWWJITN5G4XDAUMLSADGNIBOOSSEE7A4QBAX7TF",
+    "vault": "CD55V6TUH63ASSJYXKBPM57M35LYDPO6DURYUHW4BGL3SBSRS34OUHV5",
+    "policy": "CDJN32IMWMGXGMXU6XZ7ASZOUWF6OKDRZIKZA2PUTQ32R4U2QSUPRV3U",
+    "control": "CBOS4IW6F6KJ2MDRVDPYVAABEI5PHKHUBOWSPBGPFW4OV2GI2UPIQNRM"
+  },
+  "wasmSha256": {
+    "feetrace": "e373c952ccf4f6a3a2904986db3452a1ba678c857a1a26364ae2edfc5848dc04",
+    "defindex_vault": "f635f378297b3abef3366ac3571c0af6b2d7c3cc5e8e29d9fa61f2d467c15ac8",
+    "fixed_apr_strategy": "0bebf8f004962fcb803955a26f614732c529ced2d8a3c9dc8406a1b72d646bdf"
+  },
+  "policy": {
+    "capBps": 2000,
+    "noticeSeconds": 180,
+    "upgradeable": false
+  },
+  "yield": "Controlled fixed APR synthetic Testnet yield",
+  "history": {
+    "manifest": "evidence/testnet.json",
+    "confirmed": 25,
+    "failedSimulations": [
+      "aboveCap",
+      "directFee",
+      "rotation",
+      "upgrade",
+      "early",
+      "replay"
+    ],
+    "submittedFailures": false,
+    "transactions": {
+      "fundAccounts": {
+        "hash": "24b6e65cbf156c45357c6b8fe35959d87cef2be8b578268b8ebce7b95b1a1aaa",
+        "ledger": 6469687
+      },
+      "trust": {
+        "hash": "a38247ffd1b1d565ca06c32e01f51af57be969226c5f1289c75bf105c3d09471",
+        "ledger": 6469689
+      },
+      "issue": {
+        "hash": "8ac46aae3566f5265e02d47b3c7cd84b1022bba1d11940c296bd53a75d182c9e",
+        "ledger": 6469692
+      },
+      "createAsset": {
+        "hash": "c2afd9f2a72b57ed098cbf9a525514cf8f783fb564e61bc54519a2559384a0d7",
+        "ledger": 6469696
+      },
+      "upload_feetrace": {
+        "hash": "1d720a4d4330aa6b2ff7b5a77958ad9dc617dc9285c483880267d346a3ab3f25",
+        "ledger": 6469699
+      },
+      "upload_defindex_vault": {
+        "hash": "183b38202d8f0aef2ab308af72c1e9c3776b211f87d882ca50bfe72bdff6b712",
+        "ledger": 6469702
+      },
+      "upload_fixed_apr_strategy": {
+        "hash": "e5b9f0be968a7cae08d54367b836032fc55b9838bad2475e47b66fc7bf810101",
+        "ledger": 6469703
+      },
+      "deploy_strategy": {
+        "hash": "0a272c872e3643e1991c005b3668458466715a2cd3055c55da6a400066ce421c",
+        "ledger": 6469710
+      },
+      "deploy_policy": {
+        "hash": "b8d4ee56ab764df2d048232058a6a3fc55ee6f4290ca8c3f0da74dbf71824243",
+        "ledger": 6469711
+      },
+      "deploy_vault": {
+        "hash": "298cc2500fdcaa41726c3106956f93b492b4046ad2aa625c48c6c85b666a8ea8",
+        "ledger": 6469712
+      },
+      "deploy_control": {
+        "hash": "c226e69e415e2cd1c8897f563240e293408360a632eb757d645abbbdd1ce2bdc",
+        "ledger": 6469714
+      },
+      "bind": {
+        "hash": "0329613103ad5bd794f4916bbd86b21ca5b282acf115088c3c2fa035c1e4d080",
+        "ledger": 6469728
+      },
+      "controlChange": {
+        "hash": "aa863de1ec3574e428f3f6cfffaa389e01b4f572ec2f53236165c8ad4a28c1ff",
+        "ledger": 6469729
+      },
+      "trust_receiver": {
+        "hash": "82708dfbea65c8735a1a694c5cd9332e0615416c7b340eee22a87e91a3e3b824",
+        "ledger": 6469737
+      },
+      "trust_protocol": {
+        "hash": "28fa6b49fca79402c1c6af699f3d79d2a0269c741b34d042fc9e994fd54d5004",
+        "ledger": 6469738
+      },
+      "rewardReserve": {
+        "hash": "327fd5d22175f9d1c364d480fb013104e11538ee4f59c11d8827b9c7fe888df0",
+        "ledger": 6469739
+      },
+      "deposit": {
+        "hash": "564936b91a7ff0e24aa9cb709751fe85f330a27683a55e30a333bf1d611d7a86",
+        "ledger": 6469741
+      },
+      "invest": {
+        "hash": "0e9ff917bd35afbcf6faabd72ca79d379420701bfdd6527e9bafa69e71be14df",
+        "ledger": 6469742
+      },
+      "schedule": {
+        "hash": "de4a3dfb722106f6a20a837d6fac9a38ad806642da30f7b58281091b8fc1185b",
+        "ledger": 6469759
+      },
+      "noticeDeposit": {
+        "hash": "91cd9e8e9ad39ccef15343e48bcd84321e36c98786d5b3afe421cec0222a32a6",
+        "ledger": 6469760
+      },
+      "noticeExit": {
+        "hash": "508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad",
+        "ledger": 6469762
+      },
+      "harvest": {
+        "hash": "3166f7d6791a30b3b94b057227ca4c3b3e3c62785bce81b1f9fa6b9b917bc070",
+        "ledger": 6469797
+      },
+      "execute": {
+        "hash": "5eee047f6139e870b25e9a1c40e4ba8b7ace544beff4f048bae3f328ed6f0e74",
+        "ledger": 6469799
+      },
+      "distribute": {
+        "hash": "391c7d5015b4fdeff573a4bf798a04d60e05605bc3db318141807cf8a9767bbf",
+        "ledger": 6469809
+      },
+      "postExit": {
+        "hash": "5e9a25ce7ba9cb2850c1d0aa6c14cc465cdb4a3a6c67f17bed3a5266ad3d260d",
+        "ledger": 6469812
+      }
+    }
+  },
+  "checkpoint": {
+    "meta": "evidence/execute-meta.xdr",
+    "gain": "2750",
+    "locked": "275",
+    "cut": "68",
+    "receiver": "207",
+    "net": "100000068",
+    "synthetic": true
+  },
+  "withdrawal": {
+    "receipt": "evidence/p4-withdrawal.json",
+    "signer": "Stellar CLI via isolated Playwright wallet adapter",
+    "extensionVerified": false,
+    "ledger": 6472753,
+    "hash": "eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c",
+    "shareUnits": "10000000",
+    "amountUnits": "10000006",
+    "feeStroops": "14870"
+  },
+  "sha256": {
+    "evidence/testnet.json": "10a9d76c96c9f34380008f3bf35c574b756a8bbc8366102ae1cf4e50690926f7",
+    "evidence/execute-meta.xdr": "81ac5a7eceece0aa3653ebe100b19e6f245c8a7ff7341a22e63fbbd40200d89f",
+    "evidence/p4-withdrawal.json": "b00b6f4994c940257f512a8fe15232198351ffe18c7de527002a59e1575cb822",
+    "covenant/Cargo.lock": "7bcc47093fafc19079c71f9a7396139ed9ad8f353c8631378281df4456f70679",
+    "package-lock.json": "86a22683441ce1bc69939b6798d05149e7bfeb5f6779b4e41fee6fb11a515161",
+    "scripts/p2/package-lock.json": "79472a457318239c7f3332179da398db3687107c9152c366a29c0aa0fbce86a4"
+  }
+}
