@@ -6,6 +6,8 @@
 
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-245af4)](https://www.stellar.org/) [![CI](https://github.com/abdraufdele/FeeTrace/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/abdraufdele/FeeTrace/actions/workflows/check.yml) [![MIT](https://img.shields.io/badge/license-MIT-097969)](LICENSE)
 
+**[Open the live demo](https://feetrace-stellar.netlify.app/)** · [Dated Testnet proof](https://feetrace-stellar.netlify.app/#proof) · [Varial withdrawal](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402)
+
 [Judge walkthrough](#90-second-judge-walkthrough) · [The problem](#1-the-problem) · [Architecture](#4-architecture) · [On-chain evidence](#6-on-chain-evidence) · [Run locally](#8-setup-and-verification) · [SDK](#7-developer-integration) · [Limitations](#10-known-limitations)
 
 ## Judge summary
@@ -19,10 +21,11 @@
 | Real saver withdrawal during the notice period | [Confirmed, 50 FTUSD](https://stellar.expert/explorer/testnet/tx/508a946e922a5af3379b52bf65dfe05ca7256cd7fc9bb51dedb81408200b9bad) |
 | Permitted 10% → 18% fee change after notice | [Confirmed execution](https://stellar.expert/explorer/testnet/tx/5eee047f6139e870b25e9a1c40e4ba8b7ace544beff4f048bae3f328ed6f0e74), rate readback in [evidence](docs/evidence.md) |
 | Old-rate recognition checkpoint + fee split | Reconciled against controlled synthetic Testnet gains |
-| Local static application, typed SDK, mobile/desktop checks | Passed; signed-out preview available |
+| User-approved withdrawal through Varial in Chrome | [1 FTV burned for 1.0000006 FTUSD at ledger 6483927](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) |
+| Signed-out web demo and typed SDK | [Netlify](https://feetrace-stellar.netlify.app/) checked at 1366 px and 390 px |
 | Code quality | 10 Rust regressions, 6 SDK test groups, 25 P2 receipts checked; [CI passed for engineering release cf4135a](https://github.com/abdraufdele/FeeTrace/actions) |
 
-**Read the [90-second demo script](docs/walkthrough.md), inspect [transaction evidence](docs/evidence.md), or [run the application](#8-setup-and-verification).** The separate Mainnet view is read-only. Extension wallet signing, independent market validation and production audit remain unverified. Testnet yield is synthetic, not a real-world return.
+**Read the [90-second demo script](docs/walkthrough.md), inspect [transaction evidence](docs/evidence.md), or [run the application](#8-setup-and-verification).** The separate Mainnet view is read-only. The Testnet strategy uses controlled synthetic yield. Independent market validation and a production audit remain open.
 
 ## 1. The problem
 
@@ -170,8 +173,11 @@ flowchart TD
 | Distribute 275 locked units | 6469809 | [Distribution transaction](https://stellar.expert/explorer/testnet/tx/391c7d5015b4fdeff573a4bf798a04d60e05605bc3db318141807cf8a9767bbf) |
 | Post-change withdrawal | 6469812 | [10 shares for 10.0000068 FTUSD](https://stellar.expert/explorer/testnet/tx/5e9a25ce7ba9cb2850c1d0aa6c14cc465cdb4a3a6c67f17bed3a5266ad3d260d) |
 | Separate browser-driven, CLI-signed withdrawal | 6472753 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c) |
+| User-approved Varial Chrome extension withdrawal | 6483927 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) |
 
-The last transaction charged **0.001487 test XLM**. The browser test used an isolated local Stellar CLI wallet adapter, not an independently verified Varial/Freighter extension. The test adapter is excluded from the public build. Negative cases were rejected in **simulations**, not submitted transactions.
+On **28 December**, the user approved the withdrawal in Varial from the local production preview. [The receipt](evidence/varial-withdrawal.json) records the source signature, burn and transfer. The browser session and user confirmation identify the wallet software. The [27 December test](evidence/p4-withdrawal.json) used an isolated Stellar CLI adapter excluded from the public build. Each withdrawal cost **0.001487 test XLM**.
+
+The earlier 50 FTUSD exit demonstrates withdrawal during notice. The later one-share tests demonstrate signing after execution. The rejected policy calls were simulations only.
 
 ### Deployed contract addresses
 
@@ -183,7 +189,7 @@ The last transaction charged **0.001487 test XLM**. The browser test used an iso
 | Fixed APR strategy (synthetic) | [CDPMRVXL…BAX7TF](https://stellar.expert/explorer/testnet/contract/CDPMRVXLLMP4RGXRDEWWJITN5G4XDAUMLSADGNIBOOSSEE7A4QBAX7TF) |
 | FTUSD test asset | [CCZNNRJ2…ZYBB](https://stellar.expert/explorer/testnet/contract/CCZNNRJ23MTU6KFV24BZNH2DJPEAD7XRJODS5BAEIOPKFMTI22NGZYBB) |
 
-Full IDs, code hashes, proposal details, ledgers and raw event data are retained in the [evidence manifest](evidence/manifest.json), [25 transaction records](evidence/testnet.json), [execution metadata](evidence/execute-meta.xdr) and [P4 withdrawal](evidence/p4-withdrawal.json). The archive is dated proof, not current state. [Stellar RPC transaction history](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction) may expire.
+Full IDs, code hashes, proposal details, ledgers and raw event data are retained in the [evidence manifest](evidence/manifest.json), [25 transaction records](evidence/testnet.json), [execution metadata](evidence/execute-meta.xdr), [CLI receipt](evidence/p4-withdrawal.json) and [Varial receipt](evidence/varial-withdrawal.json). The archive is dated proof, not current state. [Stellar RPC transaction history](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction) may expire.
 
 ## 90-second judge walkthrough
 
@@ -193,7 +199,7 @@ Full IDs, code hashes, proposal details, ledgers and raw event data are retained
 4. **55–75 seconds:** Select Preview withdrawal signed out. Inspect exact share amount, minimum output, freshness and the recorded receipt. There is no need to connect a wallet just to review the proof.
 5. **75–90 seconds:** Show the typed SDK, [passing CI](https://github.com/abdraufdele/FeeTrace/actions), manifest and the specific scope limitations.
 
-Open the [full walkthrough](docs/walkthrough.md) and [submission summary](docs/submission.md). **Website deployment is not yet recorded in this README.** The static build is prepared; run locally below until a verified public URL is available.
+Open the [live demo](https://feetrace-stellar.netlify.app/), [full walkthrough](docs/walkthrough.md) and [submission summary](docs/submission.md). The signed-out proof page replays 27 December. Open the [Varial transaction](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) separately.
 
 ## 7. Developer integration
 
@@ -241,7 +247,7 @@ Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or the [proof section](htt
 | `npm run live` | Live reads and unsigned exact Testnet simulation |
 | `npm run ui` and `node tests/evidence.mjs` | Desktop/mobile and intentional RPC-failure checks with Chrome and preview running |
 | `bash scripts/p1.sh` then `node scripts/hashes.mjs` | Build all three pinned WASMs and run ten contract regressions using Linux/WSL, Rust 1.85.1 |
-| `node scripts/release-check.mjs` | Run after build; check source/output/history patterns, manifest digests and archived receipt |
+| `node scripts/release-check.mjs` | After building, check source, output and history for secrets, verify artifact digests, both receipts’ events and the Varial account signature |
 
 See [CI workflow](.github/workflows/check.yml), [reproduction scripts](scripts/p2/README.md) and [detailed checks](docs/evidence.md). The separate deployment and signing scripts make Testnet writes; do not run them as part of ordinary read-only verification.
 
@@ -270,7 +276,7 @@ The focus is a small policy contract with a narrow authority surface, reproducib
 - The proof uses a non-upgradeable, explicitly bound DeFindex Testnet vault with a prefunded fixed-APR strategy. The gain amounts are controlled synthetic yield, not production savings performance.
 - No independent saver or operator trial, partner integration, or adoption is claimed. The distribution hypothesis is through existing Earn providers.
 - No production security audit, archival restoration drill, guaranteed principal, guaranteed liquidity or guarantee of returns. The checkpoint covers recognized gains only.
-- Connecting a wallet does not fund it. The supported exit needs the actual Testnet shares, trustline and test XLM. Extension signing remains unverified; the confirmed browser-driven test used the CLI adapter.
+- Connecting a wallet does not fund it. The supported exit needs the actual Testnet shares, trustline and test XLM. The Varial test covered one Chrome account on the local production preview. Wallet signing on the Netlify origin and other wallet configurations remain untested.
 - One single-asset, idle-liquidity withdrawal path; no generic cross-vault protection or Mainnet signing. Fee protection requires appropriate operator cooperation and deployment configuration.
 
 ## 11. Team and license

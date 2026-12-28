@@ -1,6 +1,7 @@
 {
-  "version": 1,
-  "observed": "2026-12-27",
+  "version": 2,
+  "observed": "2026-12-28",
+  "demo": "https://feetrace-stellar.netlify.app/",
   "author": "abdraufdele",
   "network": "Test SDF Network ; September 2015",
   "source": "https://github.com/defindex-io/stellar-contracts/tree/3b1938ecef02b18bf20166fabbbbc451029ec24d",
@@ -158,7 +159,30 @@
     "amountUnits": "10000006",
     "feeStroops": "14870"
   },
+  "varialWithdrawal": {
+    "receipt": "evidence/varial-withdrawal.json",
+    "signer": "User-approved Varial Chrome extension via @stellar/freighter-api",
+    "extensionVerified": true,
+    "origin": "http://127.0.0.1:4173/",
+    "confirmedUTC": "2026-12-28T07:34:56.000Z",
+    "ledger": 6483927,
+    "hash": "bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402",
+    "simulationLedger": 6483922,
+    "shareUnits": "10000000",
+    "amountUnits": "10000006",
+    "feeStroops": "14870",
+    "trustline": {
+      "ledger": 6483767,
+      "hash": "4bbee6eb362434a8b61f98b72f03748be07a9915bc71a0b0b30640c07b954f2b"
+    },
+    "provision": {
+      "ledger": 6483789,
+      "hash": "9c82b9c083681f9743d8efdc7cd72eef0dd1f0811f199a4d9b929092083dd962",
+      "signer": "P2 saver via Stellar CLI"
+    }
+  },
   "sha256": {
+    "evidence/varial-withdrawal.json": "eac44968514f17f244334cc70e63e1bc73ea7cd4a619e43bbd64f23550a07ef0",
     "evidence/testnet.json": "10a9d76c96c9f34380008f3bf35c574b756a8bbc8366102ae1cf4e50690926f7",
     "evidence/execute-meta.xdr": "81ac5a7eceece0aa3653ebe100b19e6f245c8a7ff7341a22e63fbbd40200d89f",
     "evidence/p4-withdrawal.json": "b00b6f4994c940257f512a8fe15232198351ffe18c7de527002a59e1575cb822",

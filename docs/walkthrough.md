@@ -1,6 +1,6 @@
 # 90-second judge walkthrough
 
-Open the local production preview signed out. Keep [the evidence record](evidence.md) and [the later withdrawal](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c) ready. Use the dated proof if RPC is unavailable and say so.
+Open the [live demo](https://feetrace-stellar.netlify.app/) signed out. Keep [the evidence record](evidence.md) and [the Varial withdrawal](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) ready. Use the dated proof if RPC is unavailable and say so.
 
 | Time | Show | Say |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Open the local production preview signed out. Keep [the evidence record](evidenc
 | 25–40 s | Fee timeline | “The operator proposed 10% to 18%. During notice the old rate still applied. A saver burned 50 shares and received 50 FTUSD. The new rate required a separate execution.” |
 | 40–55 s | Preview 10 FTV, then choose Check receipt on Testnet | “This runs a fresh unsigned withdrawal simulation for a funded demo account. Here are the minimum, expiry and fee limit. The dated receipt separately verifies the actual burn and transfer.” |
 | 55–73 s | On-chain proof | “The control jumped to 25%. Here the above-cap and early attempts failed in simulation. Of 2,750 synthetic gain units, the old rate locked 275. The protocol received 68 out of that fee.” |
-| 73–85 s | Open transaction 6472753 | “In a separate browser test, the local Stellar CLI wallet signed a one-share withdrawal. The confirmed payout was 1.0000006 FTUSD. We haven't verified an extension signature.” |
+| 73–85 s | Open ledger 6483927 | “The earlier browser test used the Stellar CLI. Here the user approved one share in Varial on the local build. The ledger confirms 1.0000006 FTUSD paid out.” |
 | 85–90 s | Developers | “Wallet teams can use the typed passport and preview calls. Liquidity and returns remain uncertain.” |
 
 Never narrate a historical transaction as a live signature. No transaction needs to be repeated.

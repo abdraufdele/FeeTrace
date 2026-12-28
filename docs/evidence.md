@@ -1,4 +1,26 @@
-# FeeTrace evidence | 2026-12-27
+# FeeTrace evidence | 27–28 December 2026
+
+## Varial Chrome extension | Stellar Testnet | 28 Dec 2026
+
+[Live signed-out demo](https://feetrace-stellar.netlify.app/) · [Withdrawal receipt](../evidence/varial-withdrawal.json) · [Manifest](../evidence/manifest.json)
+
+The user approved one completed withdrawal through Varial in Chrome on the local production preview. FeeTrace matched the selected Testnet account and network. The signature proves which account authorized the call. The observed browser flow and user confirmation identify Varial. The [earlier CLI test](../evidence/p4-withdrawal.json) at ledger 6472753 used a different signer.
+
+| Testnet event | Ledger | Result |
+| --- | ---: | --- |
+| [FTUSD trustline](https://stellar.expert/explorer/testnet/tx/4bbee6eb362434a8b61f98b72f03748be07a9915bc71a0b0b30640c07b954f2b) | 6483767 | Varial account authorized the P2 asset with a limit of 1.0000006 FTUSD. Existing test XLM covered the reserve and fee. |
+| [Share transfer](https://stellar.expert/explorer/testnet/tx/9c82b9c083681f9743d8efdc7cd72eef0dd1f0811f199a4d9b929092083dd962) | 6483789 | The disposable P2 saver sent 1 FTV through the Stellar CLI. |
+| [Withdrawal](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) | 6483927 | At 07:34:56 UTC the vault burned 1 FTV and paid 1.0000006 FTUSD to the signer. The fee was 0.001487 test XLM. |
+
+The first preview at 6483833 expired without submission. The account sequence was unchanged at 6483891. A fresh preview at 6483922 specified a minimum of 1.0000006 FTUSD and a maximum fee of 0.0029991 test XLM. The wallet balance went from 1 FTV to zero and from zero FTUSD to 1.0000006. Vault supply fell from 349 to 348 FTV. These movements occurred after the 27 December fee execution.
+
+The Testnet RPC recheck matched all three hashes, ledgers and fees, the share transfer events, and the withdrawal envelope, result and events. The [release check](../scripts/release-check.mjs) verifies the archived signature, call and movements offline. Receipt SHA-256 is `eac44968514f17f244334cc70e63e1bc73ea7cd4a619e43bbd64f23550a07ef0`.
+
+The [Netlify site](https://feetrace-stellar.netlify.app/) returned HTTP 200. Signed-out Chrome showed the 18% Testnet rate and the [27 December proof](https://feetrace-stellar.netlify.app/#proof) at 1366×940 and 390×844 with no page errors. The hosted origin was tested signed out only.
+
+The release recheck passed `npm test` (6/6), `npm run build`, `node scripts/hashes.mjs` (three WASMs), `node scripts/p2/check.cjs --rpc` (25 confirmed P2 records), `node --experimental-strip-types tests/receipt.ts` (CLI receipt and altered-share rejection) and `node scripts/release-check.mjs` (both archived withdrawals). No transactions were submitted during these checks.
+
+## Earlier local work | 27 Dec 2026
 
 P0 supplied native fixture 2/2. See ../evidence/poc/test-results.txt.
 No strategy in P0. P1 uses the same role mapping and per-invocation authorization
@@ -185,8 +207,7 @@ The earlier P4 run used headless Chrome at 390 px and an isolated Playwright
 adapter to the local Stellar CLI keystore. The funded P2 saver signed one
 transaction. The harness checked the invocation, authorization tree, signature,
 fee ceiling and expiry. Wrong network, edited shares and a declined request
-were exercised without broadcast. **Freighter and Varial extension signing
-remain unverified.** The adapter is excluded from the release.
+were exercised without broadcast. P4 did not exercise a browser extension. The adapter is excluded from the release.
 
 After interruption, `node --experimental-strip-types tests/receipt.ts` read
 the existing transaction via RPC and rejected a mismatched share amount.
@@ -227,8 +248,7 @@ remains b00b6f4994c940257f512a8fe15232198351ffe18c7de527002a59e1575cb822.
 - Axios and semver overrides resolved the initial npm audit findings. Both
   npm audits reported zero known vulnerabilities after patching. The pinned
   Freighter API deprecation warning remains. CI is configured in
-  .github/workflows/check.yml. No remote CI run, public deployment or legal
-  certification is claimed. No upstream archive, compiled WASM, key material
+  .github/workflows/check.yml. These P4 checks were local and predated public release. No upstream archive, compiled WASM, key material
   or installed dependency tree belongs in the source release. Retain GPL-3.0
   terms for upstream code. The ignored local Git checkout remains for builds.
 - `node scripts/release-check.mjs` passed on 50 source files and dist, with zero commits available to inspect. No matching secret patterns or excluded archives were found. Manifest digests and the archived P4 burn and transfer matched. Pattern checks cannot rule out every secret.
@@ -239,5 +259,5 @@ remains b00b6f4994c940257f512a8fe15232198351ffe18c7de527002a59e1575cb822.
 - After `npm ci --prefix scripts/p2 --ignore-scripts --prefer-offline --no-audit --no-fund`, `node scripts/p2/check.cjs` verified 25 archived transactions. A separate `node scripts/p2/check.cjs --rpc` matched the 25 against Testnet. `node --experimental-strip-types tests/receipt.ts` matched the later withdrawal at 6472753 and rejected altered shares. `node scripts/hashes.mjs` matched all three existing WASMs.
 - Signed-out Chrome ran `node tests/ui.mjs` against the clone's Vite preview on 127.0.0.1:4175 via `FEETRACE_UI_ORIGIN`. Desktop 1366×940 showed 18% / 20% / 180 seconds at ledger 6474195, matched the dated notice receipt and simulated 10 FTV for 10.0000068 FTUSD. Mobile 390×844 passed navigation and width checks. Mainnet stayed read-only. Blocking Testnet RPC caused two expected request errors, cleared verification and disabled simulation. The dated proof still matched 10 transaction hashes and ledgers and five contract links.
 - Stellar Expert returned HTTP 200 HTML for 26 transaction, five contract, one account and one ledger URLs. This checks reachability only. The record comparisons above use Stellar RPC.
-- Varial initially opened locked, then offered a Main Net connection. It was canceled without connecting or requesting a signature. Unsigned Testnet vault reads at ledger 6474236 returned total_supply 3,490,000,000 base units, balance(saver) 3,489,999,000 and balance(vault) 1,000. This leaves zero units for other accounts. No extension account was queried. The CLI-signed P4 receipt remains the latest verified browser withdrawal. No new transactions, public website or independent trials. See [validation](validation.md), [submission copy](submission.md) and [script](walkthrough.md).
+- Varial initially opened locked, then offered a Main Net connection. It was canceled without connecting or requesting a signature. Unsigned Testnet vault reads at ledger 6474236 returned total_supply 3,490,000,000 base units, balance(saver) 3,489,999,000 and balance(vault) 1,000. This leaves zero units for other accounts. No extension account was queried. This 27 December check preceded the funded Varial test and the hosted demo. See [validation](validation.md), [submission copy](submission.md) and [script](walkthrough.md).
 - A second clean clone with LF checkout and an offline npm cache rebuilt all eight dist files byte-for-byte. Chrome repeated the signed-out checks at ledger 6474240 with four expected network errors during the simulated outage.
