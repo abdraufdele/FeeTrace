@@ -307,7 +307,21 @@ The focus is a small policy contract with a narrow authority surface, reproducib
 - Connecting a wallet does not fund it. The supported exit needs the actual Testnet shares, trustline and test XLM. The Varial test covered one Chrome account on the local production preview. Wallet signing on the Netlify origin and other wallet configurations remain untested.
 - One single-asset, idle-liquidity withdrawal path; no generic cross-vault protection or Mainnet signing. Fee protection requires appropriate operator cooperation and deployment configuration.
 
-## 11. Team and license
+## 11. Future roadmap
+
+FeeTrace aims to become reusable fee-commitment infrastructure for Stellar savings products. The following milestones are planned, not yet shipped.
+
+| Priority | Planned improvement | Success criteria |
+| --- | --- | --- |
+| 1 | Operator and saver pilot | Independent integration and documented saver decisions. |
+| 2 | Fee-change alerts | Notify savers of proposed changes, deadlines and fresh exit previews using verified ledger events. |
+| 3 | Developer onboarding | Versioned SDK, guided vault configuration, deployment recovery and portable verification badges. |
+| 4 | Expanded vault compatibility | Support additional verified DeFindex strategy profiles and assets, with accounting and withdrawal regression tests. |
+| 5 | Production readiness | Independent security review, archival recovery, liquidity stress tests and realistic notice periods before a funded Mainnet pilot. |
+
+Our first priority is validating demand with real Stellar savings providers and users. We will not enable Mainnet signing or claim production readiness until the relevant security, accounting and operational requirements are met.
+
+## 12. Team and license
 
 Built by **[abdraufdele](https://github.com/abdraufdele)** for Stellar Hacks: Full Orbit 2026.
 
