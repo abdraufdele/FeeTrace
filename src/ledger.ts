@@ -16,6 +16,12 @@ export type Stamp = { ledger: number; time: number }
 export function guard(ok: unknown, message = 'Inconsistent vault evidence'): asserts ok {
   if (!ok) throw Error(message)
 }
+export class StaleEvidence extends Error {}
+
+export function requireFresh(stamp: Stamp) {
+  if (!fresh(stamp)) throw new StaleEvidence('Ledger outside freshness window')
+}
+
 export function fresh(s: Stamp, now = Date.now() / 1000) {
   return (
     Number.isSafeInteger(s.ledger) &&
@@ -205,7 +211,7 @@ async function freshBatch(server: rpc.Server, keys: X.LedgerKey[], first?: Batch
         /^\d+$/.test(health.latestLedgerCloseTime),
     )
     const stamp = { ledger, time: Number(health.latestLedgerCloseTime) }
-    guard(fresh(stamp))
+    requireFresh(stamp)
     return { batch, stamp }
   }
   throw Error('Could not match ledger close time')

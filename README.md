@@ -12,6 +12,8 @@
 
 ## One launcher, three verified Testnet passports
 
+In the local P10 build, open [Verify vault](http://127.0.0.1:4173/#verify). Paste a Stellar Testnet contract address or select **Original**, **Second** or **Recovered**. A fresh check shows the performance fee, cap, notice and explorer links. Unknown or stale results hide the terms. The verifier needs no wallet. The original **Passport** tab keeps its own preview, signing and history. [Design decisions](docs/p10-design-decisions.md)
+
 A provider sets a performance fee, cap, notice period, strategy and roles in a [launch file](examples/p8.json). The [launcher](docs/launch.md) checks the pinned WASM, predicts the vault address and installs the immutable covenant as the non-upgradeable vault’s sole manager. The operator binds it once. A wallet can then call `await passport('testnet', address)` to discover the manager and [verify the policy](docs/integration.md#testnet-passport-by-address).
 
 | Protected vault | Fee observed 28 Dec 2026 | Cap | Notice | Evidence |
@@ -269,6 +271,7 @@ Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or the [proof section](htt
 | `node --experimental-strip-types scripts/p8.mjs --verify` | Verify 11 recovered-launch receipts and current passport while retained |
 | `npm run live` | Live reads and unsigned exact Testnet simulation |
 | `npm run ui` and `node tests/evidence.mjs` | Desktop/mobile and intentional RPC-failure checks with Chrome and preview running |
+| `node tests/verify.mjs` | Check all three examples, address validation, keyboard and mobile layout, expiry, offline recovery, late responses and original demo isolation with Chrome and preview running. |
 | `bash scripts/p1.sh` then `node scripts/hashes.mjs` | Build all three pinned WASMs and run ten contract regressions using Linux/WSL, Rust 1.85.1 |
 | `node scripts/release-check.mjs` | After building, check source, output and history for secrets, verify artifact digests, both receipts’ events and the Varial account signature |
 

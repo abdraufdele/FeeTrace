@@ -16,6 +16,7 @@ import {
   type Quote,
   type Passport,
 } from './sdk.ts'
+import { setupVerifier } from './verify.ts'
 import { icon, art } from './art.ts'
 const $ = (id: string) => document.getElementById(id)!
 const text = (id: string, value: string) => ($(id).textContent = value)
@@ -49,9 +50,10 @@ let main = false,
   signing = false
 const owner = () => account || keys.saver
 art()
+const verifier = setupVerifier(explorer)
 function alertUser(s = '') {
   text('alert', s)
-  $('alert').hidden = !s
+  $('alert').hidden = !s || location.hash === '#verify'
 }
 function invalidate(msg = '') {
   version++
@@ -154,6 +156,7 @@ function renderState() {
   }
 }
 async function refresh() {
+  if (location.hash === '#verify') return
   const n = ++loadId
   btn('refresh').disabled = true
   const p = await (main ? passport('mainnet', mainVault) : demoPassport())
@@ -204,13 +207,26 @@ function network() {
   void refresh()
 }
 function route() {
-  const page = ['proof', 'developers'].includes(location.hash.slice(1))
+  const page = ['verify', 'proof', 'developers'].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : 'passport'
-  for (const id of ['passport', 'proof', 'developers']) $(id).hidden = id !== page
-  document
-    .querySelectorAll('nav a')
-    .forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + page))
+  const leavingVerifier = !$('verify').hidden && page !== 'verify'
+  for (const id of ['passport', 'verify', 'proof', 'developers']) $(id).hidden = id !== page
+  for (const a of document.querySelectorAll('nav a')) {
+    const active = a.getAttribute('href') === '#' + page
+    a.classList.toggle('active', active)
+    if (active) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  if (page === 'verify') {
+    loadId++
+    invalidate()
+    alertUser()
+    verifier.open()
+  } else if (leavingVerifier) {
+    verifier.close()
+    void refresh()
+  }
   $('network').hidden = page !== 'passport'
   $('connect').hidden = page !== 'passport' || main
   text(
@@ -222,6 +238,12 @@ function route() {
 $('network').onclick = () => {
   main = !main
   network()
+}
+$('originalDemo').onclick = () => {
+  if (main) {
+    main = false
+    network()
+  }
 }
 $('refresh').onclick = () => void refresh()
 window.addEventListener('hashchange', route)
@@ -269,7 +291,7 @@ $('connect').onclick = async () => {
 }
 $('form').onsubmit = async (ev) => {
   ev.preventDefault()
-  if (btn('simulate').disabled) return
+  if ($('passport').hidden || btn('simulate').disabled) return
   invalidate()
   const n = version
   busy = true
@@ -311,7 +333,7 @@ $('form').onsubmit = async (ev) => {
   }
 }
 $('sign').onclick = async () => {
-  if (!quote || !account || signing || main) return
+  if (!quote || !account || signing || main || $('passport').hidden) return
   const n = version,
     q = quote
   signing = true
@@ -323,6 +345,7 @@ $('sign').onclick = async () => {
       wallet,
       () =>
         version === n &&
+        !$('passport').hidden &&
         !main &&
         amount.value !== '' &&
         units(amount.value) === q.shares &&
@@ -349,6 +372,7 @@ $('sign').onclick = async () => {
   }
 }
 setInterval(() => {
+  verifier.expire()
   if (state && !fresh(state)) {
     state = undefined
     invalidate('Ledger expired. Refresh the passport.')
@@ -357,7 +381,7 @@ setInterval(() => {
   if (quote && !fresh(quote)) invalidate('Preview expired. Run a new simulation.')
 }, 1000)
 setInterval(async () => {
-  if (document.hidden) return
+  if (document.hidden || location.hash === '#verify') return
   void refresh()
   if (account && !signing) {
     const prev = account

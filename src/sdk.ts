@@ -19,6 +19,8 @@ import {
   fresh,
   guard,
   readLedger,
+  requireFresh,
+  StaleEvidence,
   type Instance,
   type Stamp,
   type Storage,
@@ -63,7 +65,7 @@ export type Passport = Stamp & {
       }
     | { status: 'unverified' }
   )
-export type Unknown = { status: 'unknown'; reason: string }
+export type Unknown = { status: 'unknown'; reason: string; stale?: true }
 const validBps = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 9000
 const isU64 = (v: unknown): v is bigint => typeof v === 'bigint' && v >= 0n && v < 1n << 64n
@@ -81,7 +83,7 @@ export function verify(
   c?: Instance,
   strat?: Instance,
 ): Passport {
-  guard(fresh(s), 'Ledger outside freshness window')
+  requireFresh(s)
   contract(id)
   guard(v.id === id)
   const a = v.data
@@ -209,7 +211,8 @@ export async function passport(network: Network, id: string): Promise<Passport |
     const live = network === 'testnet'
     const state = await readLedger(live ? test : main, id, live)
     return verify(network, id, state.stamp, state.vault, state.policy, state.strategy)
-  } catch {
+  } catch (error) {
+    if (error instanceof StaleEvidence) return { ...unknown(), stale: true }
     return unknown()
   }
 }

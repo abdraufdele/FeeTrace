@@ -13,14 +13,18 @@
       <div class="wrap nav">
         <a class="brand" href="#passport"><img src="/mark.svg" alt="" />FeeTrace</a>
         <nav>
-          <a href="#passport">Passport</a><a href="#proof">On-chain proof</a
-          ><a href="#developers">Developers</a>
+          <a href="#passport">Passport</a>
+          <a href="#verify">Verify vault</a>
+          <a href="#proof">On-chain proof</a>
+          <a href="#developers">Developers</a>
         </nav>
         <div class="actions">
           <button id="network" title="Switch network">
             <i data-icon="globe"></i><span>Testnet</span><i data-icon="down"></i>
           </button>
-          <button id="connect" class="ink"><i data-icon="wallet"></i><span>Connect wallet</span></button>
+          <button id="connect" class="ink">
+            <i data-icon="wallet"></i><span>Connect wallet</span>
+          </button>
         </div>
       </div>
     </header>
@@ -39,7 +43,12 @@
         <div class="grid">
           <div class="stack">
             <article class="hero">
-              <svg id="waves" viewBox="0 0 670 330" aria-hidden="true" preserveAspectRatio="none"></svg>
+              <svg
+                id="waves"
+                viewBox="0 0 670 330"
+                aria-hidden="true"
+                preserveAspectRatio="none"
+              ></svg>
               <div class="vaultline">
                 <div class="coin" aria-hidden="true">$</div>
                 <div>
@@ -86,7 +95,8 @@
               <p id="desc">Simulate an exit with a funded Testnet account.</p>
               <form id="form">
                 <div class="row slim">
-                  <span id="owner">Demo account</span><a id="account" target="_blank" rel="noopener"></a>
+                  <span id="owner">Demo account</span
+                  ><a id="account" target="_blank" rel="noopener"></a>
                 </div>
                 <label for="amount">Shares to withdraw</label>
                 <div class="field">
@@ -126,10 +136,88 @@
           </div>
         </div>
       </section>
+      <section id="verify" hidden aria-labelledby="verifyTitle">
+        <div class="heading">
+          <div>
+            <h1 id="verifyTitle">Verify a vault</h1>
+            <p>Check fee limits on Stellar Testnet. No wallet needed.</p>
+          </div>
+          <span class="pill"><i data-icon="globe"></i> Read-only</span>
+        </div>
+        <div class="verify-grid">
+          <form id="lookup" class="panel" novalidate>
+            <label for="vaultAddress">Testnet vault address</label>
+            <textarea
+              id="vaultAddress"
+              rows="2"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              required
+              aria-describedby="addressHelp addressError"
+              placeholder="Paste a C… contract address"
+            ></textarea>
+            <p id="addressHelp" class="fine">Use the full 56-character contract address.</p>
+            <p id="addressError" role="alert"></p>
+            <button type="submit" class="primary">Verify vault <i data-icon="arrow"></i></button>
+            <fieldset>
+              <legend>Try an example</legend>
+              <div id="examples">
+                <button type="button" value="original">Original</button>
+                <button type="button" value="second">Second</button>
+                <button type="button" value="recovered">Recovered</button>
+              </div>
+            </fieldset>
+          </form>
+          <div class="verify-result">
+            <article class="hero" id="verification" aria-label="Fee policy">
+              <svg
+                id="verifyWaves"
+                viewBox="0 0 670 330"
+                aria-hidden="true"
+                preserveAspectRatio="none"
+              ></svg>
+              <div class="row">
+                <h2 id="checkedAddress">Fee policy</h2>
+                <span id="verifyStatus" class="badge" role="status" aria-atomic="true"></span>
+              </div>
+              <div class="rate">Current fee on earnings<strong id="verifyFee">—</strong></div>
+              <div class="rules">
+                <div>
+                  <i data-icon="shield"></i>
+                  <div>Fee cap<b id="verifyCap">—</b></div>
+                </div>
+                <div>
+                  <i data-icon="clock"></i>
+                  <div>Minimum notice<b id="verifyNotice">—</b></div>
+                </div>
+              </div>
+            </article>
+            <p id="verifyMessage" class="fine" aria-live="polite"></p>
+            <div id="verifyLinks" aria-label="Testnet explorer links" role="group" hidden></div>
+          </div>
+          <article class="panel" id="verifyLimits">
+            <h2>What this check covers</h2>
+            <p>
+              A verified vault has a fixed ceiling on the share of gains charged as a fee. Its
+              manager must wait through the notice period before a proposed change can take effect.
+            </p>
+            <p>
+              Testnet uses synthetic yield. A verified fee policy cannot guarantee a withdrawal,
+              protect your principal or promise returns. An unknown result means we couldn’t confirm
+              the rules.
+            </p>
+            <a href="#passport" id="originalDemo"
+              >Open the original demo <i data-icon="arrow"></i
+            ></a>
+          </article>
+        </div>
+      </section>
       <section id="proof" hidden></section>
       <section id="developers" hidden></section>
       <footer>
-        <span>FeeTrace on Stellar</span><span id="risk">Testnet · Synthetic yield · No real funds</span>
+        <span>FeeTrace on Stellar</span
+        ><span id="risk">Testnet · Synthetic yield · No real funds</span>
       </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>

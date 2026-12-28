@@ -1,5 +1,17 @@
 # FeeTrace evidence | 27–28 December 2026
 
+## P10 read-only verifier | 28 Dec 2026
+
+P10 adds a local `#verify` page on `p10-verify` from P9 `e521420`. See the [design decisions](p10-design-decisions.md) and [browser checks](../tests/verify.mjs). The verifier uses the same address-based SDK for pasted addresses and examples.
+
+| Testnet example | Verified ledger | Current fee | Cap | Notice |
+| --- | ---: | ---: | ---: | ---: |
+| [Original](https://stellar.expert/explorer/testnet/contract/CD55V6TUH63ASSJYXKBPM57M35LYDPO6DURYUHW4BGL3SBSRS34OUHV5) | 6488172 | 18% | 20% | 180 s |
+| [Second](https://stellar.expert/explorer/testnet/contract/CA2YZEDUT52ZKBKRBQ2E4GIHO6435GUHXPSO3O5QK37VPT5OI46WM2VM) | 6488173 | 10% | 15% | 300 s |
+| [Recovered](https://stellar.expert/explorer/testnet/contract/CC5OTADNBCG2HAKPBCJNG373L3EAF75VVCZGYSY4ENML2BU4OTM35KZ6) | 6488173 | 11% | 12.5% | 120 s |
+
+TypeScript, Vite production build and `npm test` (16/16) passed. Chrome checked the layout down to 320 px, Tab, Space, Enter, address validation without RPC, the unsupported control, aged health data, offline and retry, real 30-second expiry and a deliberately delayed earlier discovery. Only Testnet network, ledger-entry and health reads occurred on the verifier. The original preview, dated history, Mainnet view and RPC fault tests passed separately. No wallet signature, submitted transaction, contract change or new dependency. These observations are dated. The verifier never uses them as a fallback.
+
 ## Release review | launch-verify | 28 Dec 2026
 
 The local candidate at `ff2bd62` passed the checks below. P5 remains available at `57c0abc`. The review used read-only RPC calls and unsigned simulations. No launch, signature or transfer was repeated.
