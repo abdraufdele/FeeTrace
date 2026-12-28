@@ -1,5 +1,21 @@
 # FeeTrace evidence | 27–28 December 2026
 
+## Release review | launch-verify | 28 Dec 2026
+
+The local candidate at `ff2bd62` passed the checks below. P5 remains available at `57c0abc`. The review used read-only RPC calls and unsigned simulations. No launch, signature or transfer was repeated.
+
+| Check | Observed result |
+| --- | --- |
+| `node --experimental-strip-types scripts/launch-verify.mjs --rpc examples/launch.json` | P5 and P6 verified at Testnet ledger 6487566 with 18% / 20% / 180 s and 10% / 15% / 300 s. Control returned unknown. Four P6 receipts matched. |
+| `node --experimental-strip-types scripts/p8.mjs --verify` | Eleven P8 receipts matched and P8 verified at 6487569. The clean clone’s `--check examples/p8.json` confirmed 11% / 12.5% / 120 s at 6487656. [Recovery and checkpoint](#p8-recovered-launch-and-notice-withdrawal--stellar-testnet--28-dec-2026) |
+| `node scripts/p2/check.cjs --rpc` and SDK receipt reads | 25 original receipts matched. CLI and Varial withdrawals at 6472753 and 6483927 matched 1.0000006 FTUSD and 14,870 stroops each. Varial setup receipts at 6483767 and 6483789 also matched. |
+| Rejection evidence | Archived P2 simulations rejected above-cap, direct fee, rotation, upgrade, early and replay calls. P8 tests checked the above-cap and early simulation envelopes. None of these rejections were submitted transactions. |
+| `bash scripts/p1.sh` and `node scripts/hashes.mjs` | WSL Rust 1.85.1 passed 10/10, including rollback, manager restrictions, missing state, renewal and the WASM checkpoint. The original upstream lock and all three WASM digests matched. Upstream emitted two unused-code warnings. |
+| Fresh local Git clone of the candidate | `npm ci --ignore-scripts`, `npm run build`, `npm test` (16/16) and the separate P2 lockfile install and offline checker passed. `node scripts/release-check.mjs` checked source, Git history, production output, evidence hashes and withdrawal proofs. Both npm audits reported zero known vulnerabilities. |
+| `npm run live`, signed-out Chrome UI and `node tests/evidence.mjs` | Mainnet stayed read-only. Testnet preview returned 10.0000068 FTUSD for 10 FTV. Desktop 1366×940 and mobile 390×844 passed. With RPC blocked, the dated proof matched 10 transaction links and five contract links. The browser rejected wrong network, missing, spoofed, duplicated, tampered, expired, future, mixed-ledger and stale evidence. |
+
+The browser checks used a temporary loopback preview of the clean production build. Vite warned about a 617.42 kB minified chunk (131.39 kB gzip). npm reported the pinned Freighter adapter as deprecated. Browser signing remains scoped to the original demo and was not re-tested during this review. These checks do not measure slow-device performance or constitute a security audit.
+
 ## P8 recovered launch and notice withdrawal | Stellar Testnet | 28 Dec 2026
 
 [Configuration](../examples/p8.json) · [Launcher journal](../evidence/launches/testnet-p8-notice.json) · [Deployment results and metadata](../evidence/p8-launch-xdr.json) · [Funding, simulations and checkpoint receipts](../evidence/p8.json)
