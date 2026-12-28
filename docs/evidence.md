@@ -1,5 +1,43 @@
 # FeeTrace evidence | 27–28 December 2026
 
+## P8 recovered launch and notice withdrawal | Stellar Testnet | 28 Dec 2026
+
+[Configuration](../examples/p8.json) · [Launcher journal](../evidence/launches/testnet-p8-notice.json) · [Deployment results and metadata](../evidence/p8-launch-xdr.json) · [Funding, simulations and checkpoint receipts](../evidence/p8.json)
+
+One fresh deployment reused the P2 WASM hashes, FTUSD and disposable CLI accounts. The new [vault](https://stellar.expert/explorer/testnet/contract/CC5OTADNBCG2HAKPBCJNG373L3EAF75VVCZGYSY4ENML2BU4OTM35KZ6) is `CC5OTADNBCG2HAKPBCJNG373L3EAF75VVCZGYSY4ENML2BU4OTM35KZ6`. Its sole manager is `CDUTNPHAUKFZSUZ36ZYSY3UMDW5P45EPCMBQADJZIHNJKKK2I57RCWEO`. A separate strategy `CBI7M4B6RUMHIXRWMPEI37WKTNIDFM3ZOIZ33MD35WEGPGMHW6WM3KY2` isolates synthetic rewards. The address-only passport returned `unknown` before binding at 6487369 and verified 8% / 12.5% cap / 120 seconds at 6487371.
+
+**Recovery.** The first test hook compared different hash encodings and stopped before sending. [The unsent attempt](../evidence/p8-unsent.json) expired with no transaction or strategy instance at 6487357. After correcting the hook, [the controlled interruption](../evidence/p8-interruption.json) recorded RPC `PENDING` at head 6487362 while the journal still said `ATTEMPTING`. The unmodified launcher resumed with the same configuration and recovered that hash at 6487363. The three creates used consecutive deployer sequences. No repeat submission or second vault.
+
+| Confirmed operation | Ledger | UTC | Testnet transaction |
+| --- | ---: | --- | --- |
+| Create isolated fixed-APR strategy | 6487363 | 12:21:16 | [b5d9104f8de772b45d0c37d4f76c0a3e53ee5216a07ccd67f422fdc913dfe6a6](https://stellar.expert/explorer/testnet/tx/b5d9104f8de772b45d0c37d4f76c0a3e53ee5216a07ccd67f422fdc913dfe6a6) |
+| Create covenant | 6487368 | 12:21:41 | [2cf7e1614cb9cc24cf928308ad96818834f4f6b16ffece4848fb11c88f404235](https://stellar.expert/explorer/testnet/tx/2cf7e1614cb9cc24cf928308ad96818834f4f6b16ffece4848fb11c88f404235) |
+| Create non-upgradeable vault | 6487369 | 12:21:46 | [f0239449a03e2b098a748b7e76602b58f0e70212ed47518860d651730038c868](https://stellar.expert/explorer/testnet/tx/f0239449a03e2b098a748b7e76602b58f0e70212ed47518860d651730038c868) |
+| Operator bind | 6487371 | 12:21:56 | [fb247fe43e54b7a0243d6b848a9b7dd3bd87dbbbbf00ab738de61e0b8ab045fe](https://stellar.expert/explorer/testnet/tx/fb247fe43e54b7a0243d6b848a9b7dd3bd87dbbbbf00ab738de61e0b8ab045fe) |
+| Mint 1 FTUSD reward reserve | 6487382 | 12:22:51 | [0431b6926174d87130b1913dd1bba3c9b6e28abe25edecf48a8ef71ce2603fe4](https://stellar.expert/explorer/testnet/tx/0431b6926174d87130b1913dd1bba3c9b6e28abe25edecf48a8ef71ce2603fe4) |
+| Deposit 200 FTUSD | 6487383 | 12:22:56 | [d001eb3ac7d0a2f7648c3ab5245b6da12c5567f8772ae718ca109bec903601aa](https://stellar.expert/explorer/testnet/tx/d001eb3ac7d0a2f7648c3ab5245b6da12c5567f8772ae718ca109bec903601aa) |
+| Invest 157.68 FTUSD | 6487384 | 12:23:01 | [ede99bc194f973bdf18d9e467cd72499f39e4eccf51c92aed6a7cb9813e60eb5](https://stellar.expert/explorer/testnet/tx/ede99bc194f973bdf18d9e467cd72499f39e4eccf51c92aed6a7cb9813e60eb5) |
+| Schedule 11% | 6487386 | 12:23:11 | [f25a70673bac6a17c42c34544a8720f9618390ac91c693c5abae33ceb923fcb7](https://stellar.expert/explorer/testnet/tx/f25a70673bac6a17c42c34544a8720f9618390ac91c693c5abae33ceb923fcb7) |
+| Burn 10 FTV2 for 10 FTUSD | 6487388 | 12:23:21 | [b5738796a7fde86e5100df7461e6ce213e7ef5cc90650efb38d067e527111e9e](https://stellar.expert/explorer/testnet/tx/b5738796a7fde86e5100df7461e6ce213e7ef5cc90650efb38d067e527111e9e) |
+| Harvest synthetic gain | 6487411 | 12:25:16 | [080cdec631b3b3b3d4a4fdd1748da2fb4328d502aaf95013fec95a1db697c5f7](https://stellar.expert/explorer/testnet/tx/080cdec631b3b3b3d4a4fdd1748da2fb4328d502aaf95013fec95a1db697c5f7) |
+| Checkpoint and execute | 6487413 | 12:25:26 | [e197b3ff82cd6ebebe369babbf45c2624751d01f69e148982591e9aa4190aca8](https://stellar.expert/explorer/testnet/tx/e197b3ff82cd6ebebe369babbf45c2624751d01f69e148982591e9aa4190aca8) |
+
+**Rejections were unsigned, unsubmitted simulations** with enforced authorization. A proposed 1,251 bps exceeded the 1,250 bps cap at 6487385 (contract error #5). Execution of proposal 1 at 6487386 was early (#7). The 10-share exit confirmed with 110 seconds remaining before 12:25:11 UTC. Its exact minimum and payout were 10 FTUSD. Of 190 outstanding FTV2, the saver held 189.9999000 and the vault held the 0.0001000 minimum. The vault held 32.32 FTUSD idle.
+
+**Old-rate checkpoint.** The upstream strategy credited 675 FTUSD base units over 135 seconds, using a synthetic 10% APR and seven decimals. At 6487412 the eligible proposal still had an 8% active fee. Execution metadata shows the strategy report increasing from 1,576,800,000 to 1,576,800,675 units and the locked fee from 0 to `floor(675 × 800 / 10000) = 54` in the same operation that cleared the proposal and changed the fee to 11%. At 11% the fee would have been 74. This test stopped before fee distribution. The 11% passport verified at 6487414 and 6487431. Read-only P5 and P6 checks verified their original terms at 6487433.
+
+**Recheck without signing** while RPC history is retained.
+
+```sh
+node --experimental-strip-types scripts/p8.mjs --verify
+node --experimental-strip-types --test tests/p8.test.ts
+npm test
+```
+
+All 11 RPC receipts matched. Envelopes, transaction results and events are exact. Raw metadata is preserved. Like the P2 check, the comparison ignores node-local invocation timing and sorts ledger changes. The offline P8 tests passed 4/4 and the full suite passed 16/16.
+
+The original run used the [P7 signing prerequisites](launch.md) with `node --experimental-strip-types --import ./tests/p8-interrupt.mjs scripts/launch-verify.mjs --deploy examples/p8.json`, then the same launcher without the interrupt import. `node --experimental-strip-types scripts/p8.mjs --run` performed the single funded flow and `--archive` captured the deployment XDR. Preserve these journals and use only the read-only commands above to verify P8.
+
 ## P7 parameterized launcher | Stellar Testnet | 28 Dec 2026
 
 The [example](../examples/launch.json) reproduced all four P6 signed calls below offline, including source authorization, predicted addresses and constructor inputs. `node --experimental-strip-types scripts/launch-verify.mjs --rpc examples/launch.json` matched the retained envelopes, fees and events. Both passports verified at 6484679 and the control returned `unknown`. No new transactions were signed or submitted. The [P6 journal](../evidence/launch-verify.json) SHA-256 remains `b84b71f55452fdc95089bfb69b31e7c545584186627d7cac1c9e9e459df55523`.

@@ -1,0 +1,57 @@
+{
+  "journal": {
+    "config": {
+      "network": "Test SDF Network ; September 2015",
+      "url": "https://soroban-testnet.stellar.org",
+      "deployer": "GARLPJMCOFWJU4LJS3NTWE7LZ3OGU4GZKY6S2TZ3DTVPD3UYRGFZTJGW",
+      "salts": {
+        "strategy": "f068f70ade7df98e6fbd5b0a5375a0c0dd6bcea708871e6f86e67ca138f7883e",
+        "policy": "a2a9255ccc8ed42a7e590977bd63442cd7240eb29d98f7f0f6ac6bf8f5f563f2",
+        "vault": "e7bd7e43f8990d610ec6b879a6ce2aa27666da54bccd279af3a739b7d386ba2b"
+      },
+      "ids": {
+        "asset": "CCZNNRJ23MTU6KFV24BZNH2DJPEAD7XRJODS5BAEIOPKFMTI22NGZYBB",
+        "strategy": "CBI7M4B6RUMHIXRWMPEI37WKTNIDFM3ZOIZ33MD35WEGPGMHW6WM3KY2",
+        "policy": "CDUTNPHAUKFZSUZ36ZYSY3UMDW5P45EPCMBQADJZIHNJKKK2I57RCWEO",
+        "vault": "CC5OTADNBCG2HAKPBCJNG373L3EAF75VVCZGYSY4ENML2BU4OTM35KZ6"
+      },
+      "wasm": {
+        "feetrace": "e373c952ccf4f6a3a2904986db3452a1ba678c857a1a26364ae2edfc5848dc04",
+        "defindex_vault": "f635f378297b3abef3366ac3571c0af6b2d7c3cc5e8e29d9fa61f2d467c15ac8",
+        "fixed_apr_strategy": "0bebf8f004962fcb803955a26f614732c529ced2d8a3c9dc8406a1b72d646bdf"
+      },
+      "terms": {
+        "initial": 800,
+        "cap": 1250,
+        "delay": 120,
+        "protocol": 2500
+      },
+      "request": {
+        "network": "testnet",
+        "launchId": "p8-notice",
+        "deployer": "GARLPJMCOFWJU4LJS3NTWE7LZ3OGU4GZKY6S2TZ3DTVPD3UYRGFZTJGW",
+        "initialFeeBps": 800,
+        "capBps": 1250,
+        "noticeSeconds": 120,
+        "strategy": "new-fixed-apr",
+        "roles": {
+          "operator": "GBNDQSGA5OIKJZ7AXW2MGCCPD7KMKUFJUILCFD3VV6OBOZPOY2X3GXGT",
+          "emergency": "GDTSOWILSZSNCAXUBJPSVIFPRRDZHJQEU4Y67OCTC5SM5XSQCB2LY5OQ",
+          "rebalance": "GBT4EBEIW5KMMFGZBHEFIU7YZW4D3KOK3Z7USXM3E4ZVFF33LSGEUN64",
+          "receiver": "GBJWNY4UDPRMSKN5JFTA5N4R2V3PA7Q72ENV45WE73PDOZFRYPCTBJZV",
+          "protocol": "GBUNOVCQ7ETWPCJEEITWGZOMPSAMATSVTIBPUF3DVNLFDAPLFJ6IPXLL"
+        }
+      }
+    },
+    "tx": {
+      "strategy": {
+        "hash": "b5d9104f8de772b45d0c37d4f76c0a3e53ee5216a07ccd67f422fdc913dfe6a6",
+        "source": "GARLPJMCOFWJU4LJS3NTWE7LZ3OGU4GZKY6S2TZ3DTVPD3UYRGFZTJGW",
+        "status": "ATTEMPTING"
+      }
+    }
+  },
+  "status": "PENDING",
+  "accepted": "b5d9104f8de772b45d0c37d4f76c0a3e53ee5216a07ccd67f422fdc913dfe6a6",
+  "latestLedger": 6487362
+}
