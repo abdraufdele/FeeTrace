@@ -1,5 +1,13 @@
 # FeeTrace evidence | 27–28 December 2026
 
+## P7 parameterized launcher | Stellar Testnet | 28 Dec 2026
+
+The [example](../examples/launch.json) reproduced all four P6 signed calls below offline, including source authorization, predicted addresses and constructor inputs. `node --experimental-strip-types scripts/launch-verify.mjs --rpc examples/launch.json` matched the retained envelopes, fees and events. Both passports verified at 6484679 and the control returned `unknown`. No new transactions were signed or submitted. The [P6 journal](../evidence/launch-verify.json) SHA-256 remains `b84b71f55452fdc95089bfb69b31e7c545584186627d7cac1c9e9e459df55523`.
+
+With `--preflight`, all three code hashes and P6 strategy matched at 6484678. Testnet account lookups also passed. A separate 800/1200 bps, 600-second configuration reusing the P6 strategy passed the code and strategy check at 6484638. Substituting the P6 vault as strategy failed the pinned strategy check. These were read-only checks. The new configuration was never launched.
+
+`npm test` passed 12/12, including [four launcher tests](../tests/launcher.test.ts). TypeScript, Vite production build and `node scripts/hashes.mjs` passed. See the [launch guide](launch.md) for safe replay and signing prerequisites.
+
 ## Address discovery on launch-verify | Stellar Testnet | 28 Dec 2026
 
 The same `passport('testnet', address)` call verified both deployments at **ledger 6484467** (08:19:56 UTC). Fresh reads at 6484503 and 6484537 reproduced both results. The reader takes only the network and vault address. It discovers the manager and strategy from storage. [Signed deployment envelopes, bind event and dated snapshots](../evidence/launch-verify.json) are independent of the P5 archive.

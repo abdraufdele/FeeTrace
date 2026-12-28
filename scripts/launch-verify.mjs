@@ -1,70 +1,82 @@
-// Run from the repository root with Node 22.19 --experimental-strip-types.
-// No writes by default. --deploy is limited to one deterministic Testnet deployment.
+// No broadcasts without --deploy, an explicit config and matching local aliases.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import {
-  Address,
-  Asset,
-  Contract,
-  Keypair,
-  Networks,
-  Operation,
-  StrKey,
-  TransactionBuilder,
-  nativeToScVal,
-  rpc,
-  scValToNative,
-  xdr as X,
-} from '@stellar/stellar-sdk'
+import { Keypair, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk'
 import p2 from '../evidence/testnet.json' with { type: 'json' }
-import { fresh, readLedger } from '../src/ledger.ts'
+import { fresh, readLedger, launchPreflight } from '../src/ledger.ts'
 import { passport, verify, matchesDemo } from '../src/sdk.ts'
+import { plan, checkOperation, checkEnvelope, network, url, hex, sha } from './launch-plan.mjs'
 
-const mode = process.argv[2] ?? '--check'
-assert(['--check', '--deploy', '--rpc'].includes(mode) && process.argv.length <= 3)
-const network = Networks.TESTNET,
-  url = 'https://soroban-testnet.stellar.org'
-const server = new rpc.Server(url, { timeout: 20000 })
-const file = 'evidence/launch-verify.json'
-const { keys: k, wasm } = p2
-const hex = (b) => Buffer.from(b).toString('hex')
-const sha = (b) => createHash('sha256').update(b).digest()
+const [mode = '--check', path, ...extra] = process.argv.slice(2)
+assert(
+  ['--plan', '--check', '--preflight', '--rpc', '--deploy'].includes(mode) && extra.length === 0,
+  'Use --plan, --preflight, --check, --rpc or --deploy followed by a JSON file',
+)
+assert(mode !== '--deploy' || path, 'Deployment requires an explicit config')
+const rawConfig = fs.readFileSync(path ?? 'examples/launch.json', 'utf8')
+let input
+try {
+  input = JSON.parse(rawConfig, (_, value, context) => {
+    // Reject fractional tokens even when the JS parser rounds them to an integer.
+    if (typeof value === 'number' && !/^\d+$/.test(context.source)) throw Error()
+    return value
+  })
+} catch {
+  throw Error('Invalid JSON or non-integer number in launch config')
+}
+const { config, operations, k, archived } = plan(input)
+const { ids, wasm, terms } = config
+const file = archived
+  ? 'evidence/launch-verify.json'
+  : 'evidence/launches/testnet-' + input.launchId + '.json'
+const journal = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { config, tx: {} }
+assert.deepEqual(journal.config, config, 'Launch ID already used with different parameters')
 const json = (obj) =>
   JSON.stringify(obj, (_, v) => (typeof v === 'bigint' ? v.toString() : v), 2) + '\n'
-const terms = { initial: 1000, cap: 1500, delay: 300, protocol: 2500 }
-const addr = (id) => new Address(id).toScVal()
-const u = (n) => nativeToScVal(n, { type: 'u32' })
-const sym = (s) => nativeToScVal(s, { type: 'symbol' })
-const str = (s) => X.ScVal.scvString(s)
-const vec = (...items) => X.ScVal.scvVec(items)
-const map = (...items) => X.ScVal.scvMap(items.map(([key, val]) => new X.ScMapEntry({ key, val })))
-const deployer = new Address(k.issuer)
-const ids = { asset: new Asset('FTUSD', k.issuer).contractId(network) }
-const salts = {}
-for (const name of ['strategy', 'policy', 'vault']) {
-  const salt = sha('FeeTrace/launch-verify/' + p2.run + '/' + name)
-  salts[name] = hex(salt)
-  const contractIdPreimage = X.ContractIdPreimage.contractIdPreimageFromAddress(
-    new X.ContractIdPreimageFromAddress({ address: deployer.toScAddress(), salt }),
-  )
-  const preimage = X.HashIdPreimage.envelopeTypeContractId(
-    new X.HashIdPreimageContractId({ networkId: sha(network), contractIdPreimage }),
-  )
-  ids[name] = StrKey.encodeContract(sha(preimage.toXdr()))
-  assert(!Object.values(p2.ids).includes(ids[name]))
+for (const [name, item] of Object.entries(journal.tx)) {
+  assert(Object.hasOwn(operations, name))
+  if (item.status === 'SUCCESS') checkEnvelope(config, k, name, operations[name], item)
+  else assert.equal(item.status, 'ATTEMPTING')
 }
-const config = { network, url, deployer: k.issuer, salts, ids, wasm, terms }
-const journal = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : { config, tx: {} }
-assert.deepEqual(journal.config, config)
+if (archived)
+  assert(
+    Object.keys(operations).every((n) => journal.tx[n]?.status === 'SUCCESS'),
+    'P6 evidence required',
+  )
+if (mode === '--plan') {
+  console.log(
+    json({
+      config,
+      steps: Object.keys(operations),
+      journal: file,
+      matched: Object.keys(journal.tx).filter((n) => journal.tx[n].status === 'SUCCESS'),
+    }),
+  )
+  process.exit(0)
+}
+const server = new rpc.Server(url, { timeout: 20000 })
 const save = () => {
-  assert.equal(mode, '--deploy')
+  assert(mode === '--deploy' && !archived)
+  fs.mkdirSync('evidence/launches', { recursive: true })
   fs.writeFileSync(file + '.tmp', json(journal))
   fs.renameSync(file + '.tmp', file)
 }
-assert.equal((await server.getNetwork()).passphrase, network)
-assert.equal(ids.asset, p2.ids.asset)
+if (mode === '--preflight' || mode === '--deploy') {
+  const existing = !operations.strategy || journal.tx.strategy?.status === 'SUCCESS'
+  const stamp = await launchPreflight(server, ids.asset, existing ? ids.strategy : undefined)
+  const accounts = new Set([config.deployer, ...Object.values(k)])
+  await Promise.all([...accounts].map(async (key) => {
+    const account = await server.getAccount(key)
+    assert.equal(account.accountId(), key)
+  }))
+  assert(fresh(stamp))
+  console.log(
+    existing ? 'Testnet WASM, accounts and strategy verified' : 'Testnet WASM and accounts verified',
+    stamp.ledger,
+  )
+  if (mode === '--preflight') process.exit(0)
+} else assert.equal((await server.getNetwork()).passphrase, network)
 
 function cli(args, input) {
   const win = process.platform === 'win32'
@@ -76,7 +88,16 @@ function cli(args, input) {
   assert.equal(r.status, 0, 'Stellar CLI failed')
   return r.stdout.trim()
 }
-const alias = (who) => 'ft-' + p2.run + '-' + who
+
+const signers = { deployer: config.deployer, operator: k.operator }
+const alias = (who) => {
+  const label = process.env[who === 'operator' ? 'FT_OPERATOR_ALIAS' : 'FT_DEPLOYER_ALIAS']
+  assert(
+    label && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(label),
+    'Set local FT_DEPLOYER_ALIAS and FT_OPERATOR_ALIAS',
+  )
+  return label
+}
 async function confirmed(hash) {
   for (let i = 0; i < 30; i++) {
     const t = await server.getTransaction(hash)
@@ -96,7 +117,7 @@ async function submit(name, who, op) {
   if (!journal.tx[name]) {
     const head = await server.getLatestLedger()
     assert(fresh({ ledger: head.sequence, time: Number(head.closeTime) }))
-    const raw = new TransactionBuilder(await server.getAccount(k[who]), {
+    const raw = new TransactionBuilder(await server.getAccount(signers[who]), {
       networkPassphrase: network,
       fee: '10000',
     })
@@ -105,17 +126,13 @@ async function submit(name, who, op) {
       .build()
     const sim = await server.simulateTransaction(raw)
     assert(rpc.Api.isSimulationSuccess(sim) && sim.result && !sim.restorePreamble, sim.error)
-    for (const auth of sim.result.auth) {
-      assert.equal(auth.credentials.type, 'sorobanCredentialsSourceAccount')
-      assert.equal(auth.rootInvocation.subInvocations.length, 0)
-    }
     if (name !== 'bind') assert.equal(scValToNative(sim.result.retval), ids[name])
     const tx = rpc.assembleTransaction(raw, sim).build()
-    assert.equal(tx.operations.length, 1)
-    assert.equal(tx.source, k[who])
+    checkOperation(tx, op)
+    assert.equal(tx.source, signers[who])
     assert(BigInt(tx.fee) < 100000000n)
-    const body = tx.toEnvelope().value.tx.operations[0].body
-    assert.equal(body.value.hostFunction.toXdr('hex'), op.body.value.hostFunction.toXdr('hex'))
+    assert.equal(tx.networkPassphrase, network)
+    assert(Number(tx.timeBounds.maxTime) > Date.now() / 1000 + 5)
     const signed = TransactionBuilder.fromXDR(
       cli(
         [
@@ -134,9 +151,11 @@ async function submit(name, who, op) {
     )
     assert.deepEqual(signed.hash(), tx.hash())
     assert.equal(signed.signatures.length, 1)
-    assert(Keypair.fromPublicKey(k[who]).verify(signed.hash(), signed.signatures[0].signature))
+    assert(
+      Keypair.fromPublicKey(signers[who]).verify(signed.hash(), signed.signatures[0].signature),
+    )
     const hash = hex(tx.hash())
-    journal.tx[name] = { hash, source: k[who], status: 'ATTEMPTING' }
+    journal.tx[name] = { hash, source: signers[who], status: 'ATTEMPTING' }
     save()
     console.log(name, hash)
     const sent = await server.sendTransaction(signed)
@@ -145,14 +164,7 @@ async function submit(name, who, op) {
   }
   const item = journal.tx[name]
   const t = await confirmed(item.hash)
-  const tx = TransactionBuilder.fromXDR(t.envelopeXdr.toXdr('base64'), network)
-  assert.equal(hex(tx.hash()), item.hash)
-  assert.equal(tx.source, k[who])
-  assert.equal(tx.operations.length, 1)
-  assert.equal(
-    tx.toEnvelope().value.tx.operations[0].body.value.hostFunction.toXdr('hex'),
-    op.body.value.hostFunction.toXdr('hex'),
-  )
+  checkEnvelope(config, k, name, op, { ...item, envelope: t.envelopeXdr.toXdr('base64') })
   if (name !== 'bind') assert.equal(scValToNative(t.returnValue), ids[name])
   Object.assign(item, {
     status: t.status,
@@ -164,19 +176,6 @@ async function submit(name, who, op) {
   })
   save()
   console.log(name, t.status, t.ledger)
-}
-
-function deployment(name, code, ...constructorArgs) {
-  return submit(
-    name,
-    'issuer',
-    Operation.createCustomContract({
-      address: deployer,
-      salt: Buffer.from(salts[name], 'hex'),
-      wasmHash: Buffer.from(wasm[code], 'hex'),
-      constructorArgs,
-    }),
-  )
 }
 
 function inspect(state, bound) {
@@ -229,52 +228,16 @@ function inspect(state, bound) {
 }
 
 if (mode === '--deploy' && journal.tx.bind?.status !== 'SUCCESS') {
+  assert(!archived)
   for (const [name, digest] of Object.entries(wasm))
     assert.equal(hex(sha(fs.readFileSync('.build/' + name + '.wasm'))), digest)
-  for (const who of ['issuer', 'operator'])
-    assert.equal(cli(['keys', 'address', alias(who)]), k[who])
-  assert(matchesDemo(await passport('testnet', p2.ids.vault)))
-  await deployment('strategy', 'fixed_apr_strategy', addr(ids.asset), vec(u(1000)))
-  await deployment(
-    'policy',
-    'feetrace',
-    addr(k.operator),
-    addr(ids.vault),
-    u(terms.cap),
-    nativeToScVal(BigInt(terms.delay), { type: 'u64' }),
-    u(terms.initial),
-  )
-  const roles = map(
-    ...[k.emergency, k.receiver, ids.policy, k.rebalance].map((id, i) => [u(i), addr(id)]),
-  )
-  const assets = vec(
-    map(
-      [sym('address'), addr(ids.asset)],
-      [
-        sym('strategies'),
-        vec(
-          map(
-            [sym('address'), addr(ids.strategy)],
-            [sym('name'), str('Synthetic APR')],
-            [sym('paused'), X.ScVal.scvBool(false)],
-          ),
-        ),
-      ],
-    ),
-  )
-  const metadata = map([str('name'), str('FeeTrace Launch')], [str('symbol'), str('FTV2')])
-  await deployment(
-    'vault',
-    'defindex_vault',
-    assets,
-    roles,
-    u(terms.initial),
-    addr(k.protocol),
-    u(terms.protocol),
-    addr(k.issuer),
-    metadata,
-    X.ScVal.scvBool(false),
-  )
+  for (const who of ['deployer', 'operator']) {
+    assert.equal(cli(['keys', 'address', alias(who)]), signers[who])
+  }
+  for (const [name, op] of Object.entries(operations)) {
+    if (name === 'bind') break
+    await submit(name, 'deployer', op)
+  }
   if (!journal.tx.bind) {
     const rejected = await passport('testnet', ids.vault)
     assert.equal(rejected.status, 'unknown')
@@ -284,12 +247,16 @@ if (mode === '--deploy' && journal.tx.bind?.status !== 'SUCCESS') {
     save()
     console.log('Unbound vault rejected at', before.stamp.ledger)
   }
-  await submit('bind', 'operator', new Contract(ids.policy).call('bind', addr(ids.vault)))
+
+  await submit('bind', 'operator', operations.bind)
 }
 
-assert.equal(journal.tx.bind?.status, 'SUCCESS')
+assert(
+  Object.keys(operations).every((name) => journal.tx[name]?.status === 'SUCCESS'),
+  'Incomplete launch journal',
+)
 if (mode === '--rpc') {
-  for (const name of ['strategy', 'policy', 'vault', 'bind']) {
+  for (const name of Object.keys(operations)) {
     const record = journal.tx[name]
     const t = await server.getTransaction(record.hash)
     assert.equal(t.status, 'SUCCESS', name + ' not retained or unsuccessful')
@@ -306,25 +273,32 @@ if (mode === '--rpc') {
     console.log('Matched', name, t.ledger, t.txHash)
   }
 }
-const [original, second, control] = await Promise.all(
-  [p2.ids.vault, ids.vault, p2.ids.control].map((id) => passport('testnet', id)),
-)
-assert(matchesDemo(original))
-assert.equal(second.status, 'verified')
-assert.equal(second.manager, ids.policy)
-assert.equal(second.strategy, ids.strategy)
-assert.equal(second.cap, terms.cap)
-assert.equal(second.delay, terms.delay)
-assert.equal(matchesDemo(second), false)
-assert.equal(control.status, 'unknown')
-for (const p of [original, second])
-  console.log(p.vault, p.manager, p.status, p.fee, p.cap, p.delay, p.ledger)
-console.log('Unprotected control:', control.status)
-if (mode === '--deploy' && !journal.passports) {
+
+const current = await passport('testnet', ids.vault)
+assert.equal(current.status, 'verified')
+assert.equal(current.manager, ids.policy)
+assert.equal(current.strategy, ids.strategy)
+assert.equal(current.asset, ids.asset)
+assert.equal(current.cap, terms.cap)
+assert.equal(current.delay, terms.delay)
+assert.deepEqual(current.roles, { ...input.roles, router: k.issuer })
+const show = (p) => console.log(p.vault, p.manager, p.status, p.fee, p.cap, p.delay, p.ledger)
+if (archived) {
+  const [original, control] = await Promise.all(
+    [p2.ids.vault, p2.ids.control].map((id) => passport('testnet', id)),
+  )
+  assert(matchesDemo(original))
+  assert.equal(matchesDemo(current), false)
+  assert.equal(control.status, 'unknown')
+  show(original)
+  console.log('Unprotected control:', control.status)
+}
+show(current)
+if (mode === '--deploy' && !archived && !journal.bound) {
   const after = await readLedger(server, ids.vault, true)
   inspect(after, true)
-  assert.equal(second.fee, terms.initial)
+  assert.equal(current.fee, terms.initial)
   journal.bound = after
-  journal.passports = { original, second, control }
+  journal.passports = { current }
   save()
 }

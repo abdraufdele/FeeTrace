@@ -12,6 +12,8 @@
 
 ## Testnet passport by vault address
 
+The [Testnet launcher guide](docs/launch.md) covers configuration, read-only verification of P6 and one-time manager binding.
+
 On the `launch-verify` branch, call `await passport('testnet', address)` to discover the manager and verify a supported deployment. [Both vaults](docs/evidence.md#address-discovery-on-launch-verify--stellar-testnet--28-dec-2026) verified at ledger 6484467. The second has a 10% current fee, 15% cap and 300-second notice. Run `node --experimental-strip-types scripts/launch-verify.mjs` for read-only checks. The [verification rules](docs/integration.md#testnet-passport-by-address) describe the supported profile. The hosted P5 demo and withdrawal path still target the original vault.
 
 ## Judge summary

@@ -169,6 +169,20 @@ export async function readLedger(server: rpc.Server, id: string, testnet: boolea
     hashes.push(wasm.defindex_vault, wasm.feetrace, wasm.fixed_apr_strategy)
   }
   const keys = [...ids.map((a) => new Contract(a).getFootprint()), ...hashes.map(codeKey)]
+  const { batch, stamp } = await freshBatch(server, keys, first)
+  const states = ids.map((address) => instance(batch, address, testnet))
+  for (const [i, digest] of hashes.entries()) {
+    guard(states[i].hash === digest)
+    checkCode(batch, digest)
+  }
+  if (testnet) {
+    const [manager, strategy] = discover(states[0])
+    guard(manager === ids[1] && strategy === ids[2])
+  }
+  return { stamp, vault: states[0], policy: states[1], strategy: states[2] }
+}
+
+async function freshBatch(server: rpc.Server, keys: X.LedgerKey[], first?: Batch) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const [batch, health] = await Promise.all([
       server.getLedgerEntries(...keys),
@@ -192,21 +206,37 @@ export async function readLedger(server: rpc.Server, id: string, testnet: boolea
     )
     const stamp = { ledger, time: Number(health.latestLedgerCloseTime) }
     guard(fresh(stamp))
-    const states = ids.map((address) => instance(batch, address, testnet))
-    for (const [i, digest] of hashes.entries()) {
-      const code = entry(batch, codeKey(digest))
-      guard(
-        states[i].hash === digest &&
-          code.type === 'contractCode' &&
-          code.value.hash.toXdr('hex') === digest &&
-          X.Hash.fromXdr(hash(code.value.code)).toXdr('hex') === digest,
-      )
-    }
-    if (testnet) {
-      const [manager, strategy] = discover(states[0])
-      guard(manager === ids[1] && strategy === ids[2])
-    }
-    return { stamp, vault: states[0], policy: states[1], strategy: states[2] }
+    return { batch, stamp }
   }
   throw Error('Could not match ledger close time')
+}
+
+function checkCode(batch: Batch, digest: string) {
+  const code = entry(batch, codeKey(digest))
+  guard(
+    code.type === 'contractCode' &&
+      code.value.hash.toXdr('hex') === digest &&
+      X.Hash.fromXdr(hash(code.value.code)).toXdr('hex') === digest,
+  )
+}
+
+// Before any launch signature, authenticate the uploaded code and any reused strategy.
+export async function launchPreflight(server: rpc.Server, asset: string, strategy?: string) {
+  guard((await server.getNetwork()).passphrase === Networks.TESTNET)
+  const hashes = [wasm.defindex_vault, wasm.feetrace, wasm.fixed_apr_strategy]
+  const keys: X.LedgerKey[] = hashes.map(codeKey)
+  if (strategy !== undefined) {
+    contract(strategy)
+    keys.push(new Contract(strategy).getFootprint())
+  }
+  const { batch, stamp } = await freshBatch(server, keys)
+  for (const digest of hashes) checkCode(batch, digest)
+  if (strategy !== undefined) {
+    const t = instance(batch, strategy, true)
+    guard(
+      t.hash === wasm.fixed_apr_strategy && t.data.Apr === 1000 && t.data.UnderlyingAsset === asset,
+      'Strategy must be the pinned fixed-APR contract for this asset',
+    )
+  }
+  return stamp
 }
