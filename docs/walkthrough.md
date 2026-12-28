@@ -1,15 +1,15 @@
-# 90-second judge walkthrough
+# FeeTrace in 90 seconds
 
-Open the [live demo](https://feetrace-stellar.netlify.app/) signed out. Keep [the evidence record](evidence.md) and [the Varial withdrawal](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) ready. Use the dated proof if RPC is unavailable and say so.
+Open the [demo](https://feetrace-stellar.netlify.app/#passport), [dated proof](https://feetrace-stellar.netlify.app/#proof), [Varial receipt](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402), [launch file](../examples/p8.json) and [recovery evidence](evidence.md#p8-recovered-launch-and-notice-withdrawal--stellar-testnet--28-dec-2026) in advance. Stay signed out. If RPC is unavailable, show the dated records and skip the live preview.
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0–12 s | Passport | “When I deposit, what stops my provider from changing its share of my earnings tomorrow? FeeTrace makes that promise enforceable for this DeFindex vault.” |
-| 12–25 s | Current rate, cap, notice and ledger | “This Testnet vault has a 20% ceiling and three minutes of demo notice. The manager is an immutable Stellar contract. The badge depends on fresh checks of its identity and permissions.” |
-| 25–40 s | Fee timeline | “The operator proposed 10% to 18%. During notice the old rate still applied. A saver burned 50 shares and received 50 FTUSD. The new rate required a separate execution.” |
-| 40–55 s | Preview 10 FTV, then choose Check receipt on Testnet | “This runs a fresh unsigned withdrawal simulation for a funded demo account. Here are the minimum, expiry and fee limit. The dated receipt separately verifies the actual burn and transfer.” |
-| 55–73 s | On-chain proof | “The control jumped to 25%. Here the above-cap and early attempts failed in simulation. Of 2,750 synthetic gain units, the old rate locked 275. The protocol received 68 out of that fee.” |
-| 73–85 s | Open ledger 6483927 | “The earlier browser test used the Stellar CLI. Here the user approved one share in Varial on the local build. The ledger confirms 1.0000006 FTUSD paid out.” |
-| 85–90 s | Developers | “Wallet teams can use the typed passport and preview calls. Liquidity and returns remain uncertain.” |
+| 0–12 s | Control transaction in the proof | “You agree to share ten percent of your gains. Could that become twenty-five percent overnight? This DeFindex control vault did it in one transaction.” |
+| 12–26 s | Original Testnet passport | “FeeTrace puts an immutable contract in charge of fee changes. Here the ceiling is twenty percent. Any change requires three minutes of notice and a separate execution.” |
+| 26–41 s | 27 December timeline, then Preview withdrawal | “When the operator proposed eighteen percent, the saver withdrew fifty FTUSD at the old rate. Today’s signed-out preview checks liquidity for a demo account. It reserves nothing.” |
+| 41–53 s | Varial receipt at ledger 6483927 | “Separately, a user approved one share in Varial on our local build. The receipt shows the burn and the exact payment. The earlier browser test used a CLI signer.” |
+| 53–68 s | Launch file and three passports in the [README](../README.md#one-launcher-three-verified-testnet-passports) | “Providers choose fee terms and roles. Wallets verify the manager and binding by vault address. We verified three Testnet vaults. This launch even recovered after an interruption using the saved transaction hash.” |
+| 68–84 s | Exit at 6487388 and execution at 6487413 | “Here the saver withdrew ten FTUSD during notice. Execution locked fifty-four of six hundred seventy-five synthetic gain units at eight percent. Eleven percent took effect in that same transaction.” |
+| 84–90 s | Scope under the passport table | “This is Testnet. Mainnet is read-only. Liquidity and returns are never guaranteed.” |
 
-Never narrate a historical transaction as a live signature. No transaction needs to be repeated.
+The hosted demo covers the original vault. The recovered launch used the local CLI. The rejection evidence shows failed simulations with no submission.

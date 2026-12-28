@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "observed": "2026-12-28",
   "demo": "https://feetrace-stellar.netlify.app/",
   "author": "abdraufdele",
@@ -188,6 +188,14 @@
     "evidence/p4-withdrawal.json": "b00b6f4994c940257f512a8fe15232198351ffe18c7de527002a59e1575cb822",
     "covenant/Cargo.lock": "7bcc47093fafc19079c71f9a7396139ed9ad8f353c8631378281df4456f70679",
     "package-lock.json": "86a22683441ce1bc69939b6798d05149e7bfeb5f6779b4e41fee6fb11a515161",
-    "scripts/p2/package-lock.json": "79472a457318239c7f3332179da398db3687107c9152c366a29c0aa0fbce86a4"
+    "scripts/p2/package-lock.json": "79472a457318239c7f3332179da398db3687107c9152c366a29c0aa0fbce86a4",
+    "examples/launch.json": "179e7f67cad0bf5f25ea85ffb4e3c09e1c24e97467d8e7d47b3d277f5d52b0cb",
+    "examples/p8.json": "276fed124361d2fda7afb72b1d2be8603575a9018c967e1d05de3f60d876b76c",
+    "evidence/launch-verify.json": "b84b71f55452fdc95089bfb69b31e7c545584186627d7cac1c9e9e459df55523",
+    "evidence/launches/testnet-p8-notice.json": "6b331324f670452775f485ff05cc795ba72ea75c2104be3ea80f11083c118efe",
+    "evidence/p8-unsent.json": "51385daef9901e32298739ab480b55cbd24ce47658790725e19e8a7df6d30fea",
+    "evidence/p8-interruption.json": "3f0b0cc742b19f25173656ece87ad125cab8f1f39a09d05057692f705d7c0134",
+    "evidence/p8-launch-xdr.json": "46c14d1e2a56fce748b2ede0151553d125919453f77568c56fbb73f453e02dd2",
+    "evidence/p8.json": "12bcf3db67de310e197245a0851632f3e6bbf2bc23079bcd50e96f63f3acce69"
   }
 }

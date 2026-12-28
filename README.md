@@ -10,11 +10,24 @@
 
 [Judge walkthrough](#90-second-judge-walkthrough) · [The problem](#1-the-problem) · [Architecture](#4-architecture) · [On-chain evidence](#6-on-chain-evidence) · [Run locally](#8-setup-and-verification) · [SDK](#7-developer-integration) · [Limitations](#10-known-limitations)
 
-## Testnet passport by vault address
+## One launcher, three verified Testnet passports
 
-The [Testnet launcher guide](docs/launch.md) covers configuration, read-only verification of P6 and one-time manager binding.
+A provider sets a performance fee, cap, notice period, strategy and roles in a [launch file](examples/p8.json). The [launcher](docs/launch.md) checks the pinned WASM, predicts the vault address and installs the immutable covenant as the non-upgradeable vault’s sole manager. The operator binds it once. A wallet can then call `await passport('testnet', address)` to discover the manager and [verify the policy](docs/integration.md#testnet-passport-by-address).
 
-On the `launch-verify` branch, call `await passport('testnet', address)` to discover the manager and verify a supported deployment. [Both vaults](docs/evidence.md#address-discovery-on-launch-verify--stellar-testnet--28-dec-2026) verified at ledger 6484467. The second has a 10% current fee, 15% cap and 300-second notice. Run `node --experimental-strip-types scripts/launch-verify.mjs` for read-only checks. The [verification rules](docs/integration.md#testnet-passport-by-address) describe the supported profile. The hosted P5 demo and withdrawal path still target the original vault.
+| Protected vault | Fee observed 28 Dec 2026 | Cap | Notice | Evidence |
+| --- | ---: | ---: | ---: | --- |
+| [Original demo](https://feetrace-stellar.netlify.app/#proof) | 18% | 20% | 180 s | 50 FTUSD exit during notice and a later Varial withdrawal |
+| [Second vault](docs/evidence.md#address-discovery-on-launch-verify--stellar-testnet--28-dec-2026) | 10% | 15% | 300 s | Binding and discovery only. No funded strategy test |
+| [Recovered launch](docs/evidence.md#p8-recovered-launch-and-notice-withdrawal--stellar-testnet--28-dec-2026) | 11% | 12.5% | 120 s | 200 FTUSD deposit, 10 FTUSD exit during notice and an 8% checkpoint |
+
+**Try it without signing.** After setup, run these read-only commands for current passports. The first checks the original and second vaults plus an unprotected control. The second checks the recovered vault.
+
+```sh
+node --experimental-strip-types scripts/launch-verify.mjs --check examples/launch.json
+node --experimental-strip-types scripts/launch-verify.mjs --check examples/p8.json
+```
+
+The [hosted demo](https://feetrace-stellar.netlify.app/) and browser withdrawal path stay on the original vault. The launcher runs locally with disposable Testnet CLI accounts. All three deployments share a narrow FTUSD and synthetic fixed-APR profile. The [signed-out proof](https://feetrace-stellar.netlify.app/#proof) is dated history.
 
 ## Judge summary
 
@@ -29,7 +42,7 @@ On the `launch-verify` branch, call `await passport('testnet', address)` to disc
 | Old-rate recognition checkpoint + fee split | Reconciled against controlled synthetic Testnet gains |
 | User-approved withdrawal through Varial in Chrome | [1 FTV burned for 1.0000006 FTUSD at ledger 6483927](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) |
 | Signed-out web demo and typed SDK | [Netlify](https://feetrace-stellar.netlify.app/) checked at 1366 px and 390 px |
-| Code quality | 10 Rust regressions, 6 SDK test groups, 25 P2 receipts checked; [CI passed for engineering release cf4135a](https://github.com/abdraufdele/FeeTrace/actions) |
+| Release checks | [10 Rust regressions, 16 Node tests and archived Testnet receipts](docs/evidence.md) |
 
 **Read the [90-second demo script](docs/walkthrough.md), inspect [transaction evidence](docs/evidence.md), or [run the application](#8-setup-and-verification).** The separate Mainnet view is read-only. The Testnet strategy uses controlled synthetic yield. Independent market validation and a production audit remain open.
 
@@ -130,7 +143,7 @@ Eligibility is not activation. The current rate remains unchanged until successf
 
 ## 5. Core mechanism
 
-All financial amounts are integer base units, and fee rates use basis points (100 bps = 1%). The Testnet policy has a **2,000 bps maximum** and a **180-second demo notice**. A deployment can choose a longer notice; the demo setting is not a recommendation for production.
+All financial amounts are integer base units, and fee rates use basis points (100 bps = 1%). The original demo uses a **2,000 bps maximum** and a **180-second notice**. The short Testnet delays make the policy observable within a demo.
 
 ```mermaid
 sequenceDiagram
@@ -156,7 +169,11 @@ In the controlled P2 run, the strategy recognized **2,750 base units** of synthe
 
 ## 6. On-chain evidence
 
-### The decision that actually happened
+### Recovering a launch and changing the fee
+
+The launcher stopped after RPC accepted strategy creation. On restart it looked up the saved hash and continued with the confirmed contract. The saver deposited 200 FTUSD. The operator scheduled an increase from 8% to 11%. A [10-share withdrawal](https://stellar.expert/explorer/testnet/tx/b5738796a7fde86e5100df7461e6ce213e7ef5cc90650efb38d067e527111e9e) paid 10 FTUSD with 110 seconds left. [Execution at ledger 6487413](https://stellar.expert/explorer/testnet/tx/e197b3ff82cd6ebebe369babbf45c2624751d01f69e148982591e9aa4190aca8) locked 54 of 675 synthetic gain units at 8% and activated 11% atomically. The test ended before distribution. [Inspect all eleven receipts and the rejection simulations](docs/evidence.md#p8-recovered-launch-and-notice-withdrawal--stellar-testnet--28-dec-2026).
+
+### The original demo
 
 The public Testnet deployment from **27 December 2026** shows the difference between an ordinary vault and a protected one.
 
@@ -199,11 +216,9 @@ Full IDs, code hashes, proposal details, ledgers and raw event data are retained
 
 ## 90-second judge walkthrough
 
-1. **0–15 seconds:** Explain the $10 savings example and the problem of changing a fee without an enforceable notice.
-2. **15–35 seconds:** Open Fee passport. Verify the Testnet deployment's last observed 18% fee, 20% maximum and three-minute notice with a fresh live check. If RPC is unavailable, use clearly dated on-chain proof.
-3. **35–55 seconds:** Compare the control transaction with the protected proposal. Show the successful 50 FTUSD exit during notice and the later successful execution. Inspect the rejected simulations separately.
-4. **55–75 seconds:** Select Preview withdrawal signed out. Inspect exact share amount, minimum output, freshness and the recorded receipt. There is no need to connect a wallet just to review the proof.
-5. **75–90 seconds:** Show the typed SDK, [passing CI](https://github.com/abdraufdele/FeeTrace/actions), manifest and the specific scope limitations.
+1. Open the original passport and show the cap and notice.
+2. Compare the control vault’s immediate increase with the dated 50 FTUSD exit. Show the signed-out preview and the separate Varial receipt.
+3. Switch to the [launcher configuration](examples/p8.json) and [recovery evidence](docs/evidence.md#p8-recovered-launch-and-notice-withdrawal--stellar-testnet--28-dec-2026). Follow the second funded exit through the old-rate checkpoint.
 
 Open the [live demo](https://feetrace-stellar.netlify.app/), [full walkthrough](docs/walkthrough.md) and [submission summary](docs/submission.md). The signed-out proof page replays 27 December. Open the [Varial transaction](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) separately.
 
@@ -250,6 +265,8 @@ Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or the [proof section](htt
 | `npm ci --prefix scripts/p2 --ignore-scripts` then `node scripts/p2/check.cjs` | Check 25 archived P2 receipts, accounting and execution metadata offline |
 | `node scripts/p2/check.cjs --rpc` | Compare archives with retained Testnet history |
 | `node --experimental-strip-types tests/receipt.ts` | Verify P4 burn, transfer and changed-share rejection |
+| `node --experimental-strip-types scripts/launch-verify.mjs --rpc examples/launch.json` | Verify four second-vault receipts while retained |
+| `node --experimental-strip-types scripts/p8.mjs --verify` | Verify 11 recovered-launch receipts and current passport while retained |
 | `npm run live` | Live reads and unsigned exact Testnet simulation |
 | `npm run ui` and `node tests/evidence.mjs` | Desktop/mobile and intentional RPC-failure checks with Chrome and preview running |
 | `bash scripts/p1.sh` then `node scripts/hashes.mjs` | Build all three pinned WASMs and run ten contract regressions using Linux/WSL, Rust 1.85.1 |
@@ -266,7 +283,7 @@ The focus is a small policy contract with a narrow authority surface, reproducib
 - A failed checkpoint and liquidity-shortfall rollback are exercised against the pinned real DeFindex implementation in the SDK host.
 - The protected vault is non-upgradeable. Other roles and strategy risk remain separate trust boundaries.
 - The verified badge fails closed on missing or substituted identity/state, stale RPC evidence or wrong network. The supported public Mainnet example is read-only and cannot show a FeeTrace verified badge.
-- Node dependency audits reported zero known vulnerabilities at release; the secret-pattern scan and deterministic static build passed. These checks are not an audit or absolute guarantee.
+- The release scan checks tracked sources, Git history and production assets for common secret patterns. It cannot establish the absence of every secret.
 
 | Reviewer resource | Location |
 | --- | --- |
@@ -279,7 +296,7 @@ The focus is a small policy contract with a narrow authority surface, reproducib
 
 ## 10. Known limitations
 
-- The proof uses a non-upgradeable, explicitly bound DeFindex Testnet vault with a prefunded fixed-APR strategy. The gain amounts are controlled synthetic yield, not production savings performance.
+- These Testnet vaults use the pinned DeFindex code with upgrades disabled. Synthetic gains came from prefunded reward reserves in the two funded runs. The launcher does not provision rewards or trustlines.
 - No independent saver or operator trial, partner integration, or adoption is claimed. The distribution hypothesis is through existing Earn providers.
 - No production security audit, archival restoration drill, guaranteed principal, guaranteed liquidity or guarantee of returns. The checkpoint covers recognized gains only.
 - Connecting a wallet does not fund it. The supported exit needs the actual Testnet shares, trustline and test XLM. The Varial test covered one Chrome account on the local production preview. Wallet signing on the Netlify origin and other wallet configurations remain untested.
