@@ -17,14 +17,45 @@ DeFindex executable alone cannot establish a FeeTrace policy.
 
 [Example](../examples/earn.ts) and [typed SDK](../src/sdk.ts). Use the root
 package lock and keep the relative reference to evidence/testnet.json.
-The SDK reads allowlisted IDs, role identities and hashes from that manifest.
-Fee, policy, eligibility and quotes always require fresh RPC evidence.
+The SDK uses the three pinned code hashes. The P5 UI and withdrawal path
+also pin the original deployment, its roles and its immutable terms.
 
-- passport(network, vault) returns verified, unverified or unknown. The Testnet
-  deployment must match the instance executable hashes, role configuration,
-  strategy and policy. The RPC is trusted for ledger contents. Health time
-  accompanies the instance ledger, allowing up to two ledgers of skew.
-  Stale evidence expires within 30 seconds. Mainnet can never return verified.
+## Testnet passport by address
+
+```ts
+import { passport } from './src/sdk.ts'
+
+export async function terms(address: string) {
+  const p = await passport('testnet', address)
+  if (p.status !== 'verified') throw Error('Fresh verified policy required')
+  return { vault: p.vault, manager: p.manager, roles: p.roles, feeBps: p.fee,
+    capBps: p.cap, noticeSeconds: p.delay, pending: p.pending, ledger: p.ledger }
+}
+```
+
+The first vault read selects the manager and strategy keys only. A second RPC
+batch reads all three instances and all three code entries. It checks embedded
+identities, executable hashes, actual WASM digests, live TTLs and modification
+sequences. The health close time must match the batch ledger. A one-ledger race
+retries the batch. Evidence expires at 30 seconds. The configured RPC and
+local clock are trusted. Never use decoded offline fixtures as live evidence.
+
+The supported profile uses a non-upgradeable vault, a bound covenant, one
+active fixed-APR strategy (1,000 bps), seven-decimal FTUSD derived from the
+Testnet issuer in the disabled router slot, and a 2,500 bps protocol share.
+Operator, emergency, rebalance, receiver, protocol receiver and router must
+be distinct account addresses. The role check establishes separation of
+addresses only. Integrators should compare identities with their own provider
+records. The rate must equal the vault rate and fit the immutable cap
+(0–9,000 bps). Delay must be positive and exactly representable in seconds.
+Any pending proposal must match the current rate, last ID, cap and notice.
+
+Invalid or incomplete evidence returns `unknown`. The pinned Mainnet example
+is read-only and can only return `unverified` or `unknown`. The two
+[Testnet examples](../evidence/launch-verify.json) use the same discovery path.
+Only the original vault supports the following P5 exit operations.
+
+## Testnet exit
 - preview({network, vault, account, shares}) returns a Testnet quote or rejects.
   Use units(text) for seven-decimal shares. This integration supports one asset
   and idle liquidity only. The full quote is the minimum output. Check the

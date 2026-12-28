@@ -3,6 +3,7 @@ import proof from '../evidence/testnet.json' with { type: 'json' }
 import {
   receipt,
   passport,
+  demoPassport,
   vault,
   mainVault,
   preview,
@@ -155,7 +156,7 @@ function renderState() {
 async function refresh() {
   const n = ++loadId
   btn('refresh').disabled = true
-  const p = await passport(main ? 'mainnet' : 'testnet', main ? mainVault : vault)
+  const p = await (main ? passport('mainnet', mainVault) : demoPassport())
   if (n !== loadId) return
   if (p.status === 'unknown') {
     state = undefined

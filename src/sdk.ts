@@ -14,6 +14,16 @@ import {
   xdr as X,
 } from '@stellar/stellar-sdk'
 import proof from '../evidence/testnet.json' with { type: 'json' }
+import {
+  contract,
+  fresh,
+  guard,
+  readLedger,
+  type Instance,
+  type Stamp,
+  type Storage,
+} from './ledger.ts'
+export { fresh, guard } from './ledger.ts'
 const { ids, keys, wasm } = proof
 export const vault = ids.vault
 export const mainVault = 'CCFWKCD52JNSQLN5OS4F7EG6BPDT4IRJV6KODIEIZLWPM35IKHOKT6S2'
@@ -22,7 +32,14 @@ const test = new rpc.Server('https://soroban-testnet.stellar.org', { timeout: 12
 const main = new rpc.Server('https://mainnet.sorobanrpc.com', { timeout: 12000 })
 export type Network = 'testnet' | 'mainnet'
 export type Proposal = { id: bigint; old: number; new: number; scheduled: bigint; earliest: bigint }
-type Stamp = { ledger: number; time: number }
+type Roles = {
+  operator: string
+  emergency: string
+  rebalance: string
+  receiver: string
+  protocol: string
+  router: string
+}
 export type Passport = Stamp & {
   network: Network
   vault: string
@@ -32,26 +49,30 @@ export type Passport = Stamp & {
   protocol: number
   upgradeable: boolean
 } & (
-    | { status: 'verified'; cap: number; delay: number; lastId: bigint; pending: Proposal | null }
+    | {
+        status: 'verified'
+        cap: number
+        delay: number
+        lastId: bigint
+        pending: Proposal | null
+        managerHash: string
+        strategy: string
+        strategyHash: string
+        asset: string
+        roles: Roles
+      }
     | { status: 'unverified' }
   )
 export type Unknown = { status: 'unknown'; reason: string }
-type Storage = Record<string, unknown>
-type Instance = { hash: string; data: Storage }
-export function guard(ok: unknown, message = 'Inconsistent vault evidence'): asserts ok {
-  if (!ok) throw Error(message)
-}
 const validBps = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 9000
-export function fresh(s: Stamp, now = Date.now() / 1000) {
-  return (
-    Number.isSafeInteger(s.ledger) &&
-    s.ledger > 0 &&
-    Number.isSafeInteger(s.time) &&
-    now >= s.time - 3 &&
-    now - s.time < 30
-  )
+const isU64 = (v: unknown): v is bigint => typeof v === 'bigint' && v >= 0n && v < 1n << 64n
+function account(v: unknown): string {
+  guard(typeof v === 'string' && StrKey.isValidEd25519PublicKey(v))
+  return v
 }
+
+// Pure validation for already decoded evidence. Use passport() for live assertions.
 export function verify(
   network: Network,
   id: string,
@@ -61,6 +82,8 @@ export function verify(
   strat?: Instance,
 ): Passport {
   guard(fresh(s), 'Ledger outside freshness window')
+  contract(id)
+  guard(v.id === id)
   const a = v.data
   guard(
     validBps(a.VaultFee) &&
@@ -87,132 +110,135 @@ export function verify(
         a.EmergencyManager === 'GA74Q3IJTK3WHJHHCZIQSCI4WRFXOU5BXZF5SDMBLQO45YCUCDKJT5LT' &&
         a.RebalanceManager === 'GAG4PFMIBNX64T3BMIPAJKPMUMQP4WFZ7HC75LCWZBUNQGJKQQ54VJ73' &&
         a.VaultFeeReceiver === 'GCFREQQW2WFXH2S6APLVAXNYJWBOK6U4PC4OHHUQ7G6ZKWWIG4SIL4OK' &&
-        a.DeFindexProtocolFeeReceiver === 'GCTQL76FD4EHJJ6V7NQO4BA2CHRALBLEVPD5EANNQYIOZLO3LIW7EAQ6',
+        a.DeFindexProtocolFeeReceiver ===
+          'GCTQL76FD4EHJJ6V7NQO4BA2CHRALBLEVPD5EANNQYIOZLO3LIW7EAQ6',
     )
     return { ...base, status: 'unverified' }
   }
   guard(
     network === 'testnet' &&
-      id === vault &&
       v.hash === wasm.defindex_vault &&
+      !a.Upgradable &&
       c?.hash === wasm.feetrace &&
+      c.id === a.Manager &&
       strat?.hash === wasm.fixed_apr_strategy,
   )
-  guard(
-    !a.Upgradable &&
-      a.Manager === ids.policy &&
-      a.VaultFeeReceiver === keys.receiver &&
-      a.DeFindexProtocolFeeReceiver === keys.protocol &&
-      a.DeFindexProtocolFeeRate === 2500 &&
-      a.EmergencyManager === keys.emergency &&
-      a.RebalanceManager === keys.rebalance &&
-      a.SoroswapRouter === keys.issuer,
-  )
+  contract(c.id)
+  contract(strat.id)
+  const p = c.data.policy as Storage
+  const roles: Roles = {
+    operator: account(p.operator),
+    emergency: account(a.EmergencyManager),
+    rebalance: account(a.RebalanceManager),
+    receiver: account(a.VaultFeeReceiver),
+    protocol: account(a.DeFindexProtocolFeeReceiver),
+    router: account(a.SoroswapRouter),
+  }
+  guard(new Set(Object.values(roles)).size === 6 && a.DeFindexProtocolFeeRate === 2500)
   const set = a['AssetStrategySet,0'] as {
     address: string
     strategies: { address: string; paused: boolean }[]
   }
+  // Supported profile: the account in the disabled router slot is the FTUSD issuer.
   guard(
     a.TotalAssets === 1 &&
-      set.address === ids.asset &&
+      Array.isArray(set?.strategies) &&
       set.strategies.length === 1 &&
-      set.strategies[0].address === ids.strategy &&
+      set.strategies[0].address === strat.id &&
       set.strategies[0].paused === false &&
-      strat.data.UnderlyingAsset === ids.asset &&
-      strat.data.Apr === 1000,
-  )
-  guard(
-    new Asset('FTUSD', keys.issuer).contractId(Networks.TESTNET) === ids.asset &&
+      strat.data.UnderlyingAsset === set.address &&
+      strat.data.Apr === 1000 &&
+      new Asset('FTUSD', roles.router).contractId(Networks.TESTNET) === set.address &&
+      new Set([id, c.id, strat.id, set.address]).size === 4 &&
       (a.METADATA as Storage).decimal === 7,
   )
-  const p = c.data.policy as Storage
   guard(
     p.bound === true &&
-      p.vault === vault &&
-      p.operator === keys.operator &&
+      p.vault === id &&
       p.rate === a.VaultFee &&
-      p.cap === 2000 &&
+      validBps(p.cap) &&
       p.rate <= p.cap &&
-      p.delay === 180n,
+      isU64(p.delay) &&
+      p.delay > 0n &&
+      p.delay <= BigInt(Number.MAX_SAFE_INTEGER) &&
+      isU64(p.last_id) &&
+      Array.isArray(p.pending),
   )
-  guard(typeof p.last_id === 'bigint' && p.last_id >= 0n && Array.isArray(p.pending))
   let pending: Proposal | null = null
   if (p.pending[0] === 'Change') {
     const q = p.pending[1] as Proposal
     guard(
       p.pending.length === 2 &&
+        isU64(q.id) &&
         q.id === p.last_id &&
         q.id > 0n &&
         q.old === p.rate &&
         validBps(q.new) &&
         q.new <= p.cap &&
         q.new !== p.rate &&
-        typeof q.scheduled === 'bigint' &&
-        q.scheduled >= 0n && q.scheduled <= BigInt(s.time) &&
+        isU64(q.scheduled) &&
+        isU64(q.earliest) &&
+        q.scheduled <= BigInt(s.time) &&
         q.earliest === q.scheduled + p.delay,
     )
     pending = q
   } else guard(p.pending[0] === 'Empty' && p.pending.length === 1)
-  return { ...base, status: 'verified', cap: p.cap, delay: Number(p.delay), lastId: p.last_id, pending }
-}
-// Fetch all instance entries in one ledger read. Match keys before decoding.
-export async function passport(network: Network, id: string): Promise<Passport | Unknown> {
-  try {
-    const live = network === 'testnet',
-      server = live ? test : main
-    guard(live ? id === vault : network === 'mainnet' && id === mainVault, 'Unsupported vault')
-    const wanted = (live ? [vault, ids.policy, ids.strategy] : [id]).map((a) =>
-      new Contract(a).getFootprint(),
-    )
-    const [net, batch] = await Promise.all([server.getNetwork(), server.getLedgerEntries(...wanted)])
-    guard(net.passphrase === (live ? Networks.TESTNET : Networks.PUBLIC))
-    const health = await server.getHealth()
-    guard(
-      health.status === 'healthy' &&
-        Number.isSafeInteger(health.latestLedger) &&
-        health.latestLedger >= batch.latestLedger &&
-        health.latestLedger - batch.latestLedger <= 2,
-    )
-    const stamp = {
-      ledger: batch.latestLedger,
-      time: Number('latestLedgerCloseTime' in health ? health.latestLedgerCloseTime : NaN),
-    }
-    guard(
-      fresh(stamp) &&
-        Date.now() / 1000 - stamp.time + 6 * (health.latestLedger - batch.latestLedger) < 30,
-    )
-    guard(batch.entries.length === wanted.length)
-    const states = wanted.map((key) => {
-      const e = batch.entries.find((entry) => entry.key.toXdr('base64') === key.toXdr('base64'))
-      guard(
-        e &&
-          e.lastModifiedLedgerSeq !== undefined &&
-          Number.isSafeInteger(e.lastModifiedLedgerSeq) && e.lastModifiedLedgerSeq > 0 &&
-          Number.isSafeInteger(e.liveUntilLedgerSeq) &&
-          e.lastModifiedLedgerSeq <= batch.latestLedger &&
-          e.liveUntilLedgerSeq &&
-          e.liveUntilLedgerSeq > health.latestLedger,
-      )
-      guard(e.val.type === 'contractData' && e.val.value.val.type === 'scvContractInstance')
-      guard(key.type === 'contractData' &&
-        e.val.value.contract.toXdr('hex') === key.value.contract.toXdr('hex') &&
-        e.val.value.key.type === 'scvLedgerKeyContractInstance' &&
-        e.val.value.durability === key.value.durability)
-      const inst = e.val.value.val.value
-      guard(inst.executable.type === 'contractExecutableWasm' && inst.storage)
-      const data: Storage = Object.create(null)
-      for (const entry of inst.storage) {
-        const k = String(decode(entry.key))
-        guard(!(k in data))
-        data[k] = decode(entry.val)
-      }
-      return { data, hash: inst.executable.wasmHash.toXdr('hex') }
-    })
-    return verify(network, id, stamp, states[0], states[1], states[2])
-  } catch {
-    return { status: 'unknown', reason: 'Could not verify a fresh vault state. Try again.' }
+  return {
+    ...base,
+    status: 'verified',
+    cap: p.cap,
+    delay: Number(p.delay),
+    lastId: p.last_id,
+    pending,
+    roles,
+    managerHash: c.hash,
+    strategy: strat.id,
+    strategyHash: strat.hash,
+    asset: set.address,
   }
 }
+
+const unknown = (): Unknown => ({
+  status: 'unknown',
+  reason: 'Could not verify a fresh vault state. Try again.',
+})
+
+export async function passport(network: Network, id: string): Promise<Passport | Unknown> {
+  try {
+    guard(network === 'testnet' || (network === 'mainnet' && id === mainVault))
+    const live = network === 'testnet'
+    const state = await readLedger(live ? test : main, id, live)
+    return verify(network, id, state.stamp, state.vault, state.policy, state.strategy)
+  } catch {
+    return unknown()
+  }
+}
+
+// The historical UI and signer remain scoped to the original deployment.
+export function matchesDemo(p: Passport | Unknown) {
+  return (
+    p.status === 'verified' &&
+    p.network === 'testnet' &&
+    p.vault === vault &&
+    p.manager === ids.policy &&
+    p.asset === ids.asset &&
+    p.strategy === ids.strategy &&
+    p.cap === 2000 &&
+    p.delay === 180 &&
+    p.roles.operator === keys.operator &&
+    p.roles.emergency === keys.emergency &&
+    p.roles.rebalance === keys.rebalance &&
+    p.roles.receiver === keys.receiver &&
+    p.roles.protocol === keys.protocol &&
+    p.roles.router === keys.issuer
+  )
+}
+
+export async function demoPassport() {
+  const p = await passport('testnet', vault)
+  return matchesDemo(p) ? p : unknown()
+}
+
 const I128 = (1n << 127n) - 1n
 export function units(s: string) {
   guard(/^(0|[1-9]\d{0,31})(\.\d{1,7})?$/.test(s), 'Enter shares with up to 7 decimal places.')
@@ -264,7 +290,7 @@ async function prepare(input: Request, expiry?: number) {
       shares > 0n &&
       shares <= I128,
   )
-  const [state, source] = await Promise.all([passport(network, vault), test.getAccount(account)])
+  const [state, source] = await Promise.all([demoPassport(), test.getAccount(account)])
   guard(state.status === 'verified' && fresh(state), 'Fresh Testnet passport required.')
   const until = expiry ?? state.time + 55
   guard(until > Date.now() / 1000 + 6 && until <= state.time + 60, 'Preview expired. Refresh it.')
@@ -310,7 +336,7 @@ async function prepare(input: Request, expiry?: number) {
   const exact = rpc.assembleTransaction(tx, sim).build()
   const [enforced, after] = await Promise.all([
     test.simulateTransaction(exact, undefined, 'enforce'),
-    passport(network, vault),
+    demoPassport(),
   ])
   guard(
     !rpc.Api.isSimulationError(enforced) &&

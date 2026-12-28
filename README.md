@@ -10,6 +10,10 @@
 
 [Judge walkthrough](#90-second-judge-walkthrough) · [The problem](#1-the-problem) · [Architecture](#4-architecture) · [On-chain evidence](#6-on-chain-evidence) · [Run locally](#8-setup-and-verification) · [SDK](#7-developer-integration) · [Limitations](#10-known-limitations)
 
+## Testnet passport by vault address
+
+On the `launch-verify` branch, call `await passport('testnet', address)` to discover the manager and verify a supported deployment. [Both vaults](docs/evidence.md#address-discovery-on-launch-verify--stellar-testnet--28-dec-2026) verified at ledger 6484467. The second has a 10% current fee, 15% cap and 300-second notice. Run `node --experimental-strip-types scripts/launch-verify.mjs` for read-only checks. The [verification rules](docs/integration.md#testnet-passport-by-address) describe the supported profile. The hosted P5 demo and withdrawal path still target the original vault.
+
 ## Judge summary
 
 **What if the savings fee you agreed to could change tomorrow without warning?** FeeTrace makes the fee terms a contract-enforced commitment instead of just a number in an interface.
@@ -240,7 +244,7 @@ Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/) or the [proof section](htt
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Six offline SDK regression groups for policy, exact amounts, freshness and intent rejection |
+| `npm test` | Offline SDK and deployment checks for policy, exact amounts, freshness and intent rejection |
 | `npm ci --prefix scripts/p2 --ignore-scripts` then `node scripts/p2/check.cjs` | Check 25 archived P2 receipts, accounting and execution metadata offline |
 | `node scripts/p2/check.cjs --rpc` | Compare archives with retained Testnet history |
 | `node --experimental-strip-types tests/receipt.ts` | Verify P4 burn, transfer and changed-share rejection |

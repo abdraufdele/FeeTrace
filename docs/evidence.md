@@ -1,5 +1,31 @@
 # FeeTrace evidence | 27–28 December 2026
 
+## Address discovery on launch-verify | Stellar Testnet | 28 Dec 2026
+
+The same `passport('testnet', address)` call verified both deployments at **ledger 6484467** (08:19:56 UTC). Fresh reads at 6484503 and 6484537 reproduced both results. The reader takes only the network and vault address. It discovers the manager and strategy from storage. [Signed deployment envelopes, bind event and dated snapshots](../evidence/launch-verify.json) are independent of the P5 archive.
+
+| Vault | Current fee | Cap | Notice |
+| --- | ---: | ---: | ---: |
+| [CD55V6TUH63ASSJYXKBPM57M35LYDPO6DURYUHW4BGL3SBSRS34OUHV5](https://stellar.expert/explorer/testnet/contract/CD55V6TUH63ASSJYXKBPM57M35LYDPO6DURYUHW4BGL3SBSRS34OUHV5) | 18% | 20% | 180 s |
+| [CA2YZEDUT52ZKBKRBQ2E4GIHO6435GUHXPSO3O5QK37VPT5OI46WM2VM](https://stellar.expert/explorer/testnet/contract/CA2YZEDUT52ZKBKRBQ2E4GIHO6435GUHXPSO3O5QK37VPT5OI46WM2VM) | 10% | 15% | 300 s |
+
+The new vault uses manager [CDU7ZYOVBUQ53QFNRGB5RRIGK2DHHUJV6JXMUFUQILBZF3C4PXYVGRGT](https://stellar.expert/explorer/testnet/contract/CDU7ZYOVBUQ53QFNRGB5RRIGK2DHHUJV6JXMUFUQILBZF3C4PXYVGRGT) and strategy [CB55LOFKBHHPTKAEBM45ECGNRKMDOPPNMRNVPKZYDVCAUM62PZ4VHF4T](https://stellar.expert/explorer/testnet/contract/CB55LOFKBHHPTKAEBM45ECGNRKMDOPPNMRNVPKZYDVCAUM62PZ4VHF4T). The existing P2 Testnet role accounts, FTUSD and three uploaded WASMs were reused. The new strategy has no funded reward inventory. No deposits, withdrawals or yield tests were performed on it.
+
+| Operation | Ledger | Confirmed transaction |
+| --- | ---: | --- |
+| Create fixed-APR strategy | 6484463 | [36621845706f52394dd5d89511a1a3d4ae16eb2eb49a44dc85b6ca9b0076e7fd](https://stellar.expert/explorer/testnet/tx/36621845706f52394dd5d89511a1a3d4ae16eb2eb49a44dc85b6ca9b0076e7fd) |
+| Create covenant | 6484464 | [9979894937a2ac91d26f68de186749e8795408946e3b8acdb488e9c7b383e40d](https://stellar.expert/explorer/testnet/tx/9979894937a2ac91d26f68de186749e8795408946e3b8acdb488e9c7b383e40d) |
+| Create non-upgradeable vault | 6484465 | [8779a48c7f4c50a1682ddb4af9948c54698fd95eb9312f70b7a0448e70edd1e7](https://stellar.expert/explorer/testnet/tx/8779a48c7f4c50a1682ddb4af9948c54698fd95eb9312f70b7a0448e70edd1e7) |
+| Bind by operator | 6484467 | [48a836f82a4c00eef57379487a4e5f2f8f9be49a85df5569c1236c6aeb976703](https://stellar.expert/explorer/testnet/tx/48a836f82a4c00eef57379487a4e5f2f8f9be49a85df5569c1236c6aeb976703) |
+
+Before binding, the new vault returned `unknown` and the ledger 6484465 inspection showed `bound = false`. The ordinary control also returned `unknown`. After binding, the transaction archive matched all four RPC results, including the exact envelopes and events. Changes to upgradeability, addresses, role separation, fee terms and freshness were tested offline against copies of recorded evidence. No upgradeable vault was deployed.
+
+Run `node --experimental-strip-types scripts/launch-verify.mjs` for current reads or append `--rpc` to compare all four historical transactions while retained. `npm test` checks the archived signatures, predicted addresses, constructor arguments and bind event offline. The original P5 demo and signer remain scoped to the first vault. See the [verification rules](integration.md#testnet-passport-by-address).
+
+Branch checks passed on 28 Dec. `npm test` passed 8/8 and `npm run live` stopped before signing. `npm run build`, `node scripts/hashes.mjs` and `node scripts/release-check.mjs` passed. The isolated branch build passed `npm run ui` and `node tests/evidence.mjs` with `FEETRACE_UI_ORIGIN=http://127.0.0.1:4176/`. Chrome rejected missing simulation results, wrong network, missing, substituted or duplicate entries, tampered WASM bytes, expired TTL, future modifications, mixed ledgers and stale health. The two resource errors in the simulated outage were expected.
+
+The deployment used `node --experimental-strip-types scripts/launch-verify.mjs --deploy` with local disposable keys. Do not run this write mode for verification. Archive SHA-256 is `b84b71f55452fdc95089bfb69b31e7c545584186627d7cac1c9e9e459df55523`.
+
 ## Varial Chrome extension | Stellar Testnet | 28 Dec 2026
 
 [Live signed-out demo](https://feetrace-stellar.netlify.app/) · [Withdrawal receipt](../evidence/varial-withdrawal.json) · [Manifest](../evidence/manifest.json)
