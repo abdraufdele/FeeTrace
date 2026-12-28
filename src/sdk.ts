@@ -4,7 +4,6 @@ import {
   Asset,
   Contract,
   Networks,
-  Keypair,
   StrKey,
   TransactionBuilder as TB,
   Transaction,
@@ -13,6 +12,7 @@ import {
   rpc,
   xdr as X,
 } from '@stellar/stellar-sdk'
+import { checkedSignature } from './signature.ts'
 import proof from '../evidence/testnet.json' with { type: 'json' }
 import {
   contract,
@@ -402,15 +402,7 @@ export async function withdraw(
   const { result, exact } = await prepare(q, q.expiry)
   sameIntent(q, result)
   await check()
-  const signed = TB.fromXDR(await wallet.sign(exact.toXdr(), q.account), Networks.TESTNET)
-  guard(
-    signed instanceof Transaction && signed.signatures.length === 1,
-    'Unexpected signed transaction.',
-  )
-
-  guard(signed.toEnvelope().value.tx.toXdr('hex') === exact.toEnvelope().value.tx.toXdr('hex'))
-  guard(Keypair.fromPublicKey(q.account).verify(signed.hash(), signed.signatures[0].signature),
-    'Invalid Testnet account signature.')
+  const signed = checkedSignature(exact, await wallet.sign(exact.toXdr(), q.account), q.account)
   await check()
   const again = await prepare(q, q.expiry)
   sameIntent(q, again.result)

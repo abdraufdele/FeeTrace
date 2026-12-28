@@ -11,8 +11,8 @@ for(const [dir,pkg] of Object.entries(lock.packages)){
   const match=read(dir+'/README.md').match(/Copyright \(c\) 2013 Nathan Rajlich[\s\S]+?THE SOFTWARE\./)
   if(match)body=match[0]
  }
- if(!body&&name==='@stellar/freighter-api'&&pkg.license==='Apache-2.0'){
-  body='Stellar Development Foundation\n'+read('node_modules/@stellar/stellar-sdk/LICENSE')
+ if(!body&&name==='@stellar/varial-sdk'&&pkg.license==='Apache-2.0'){
+  body=read(dir+'/NOTICE.md')+'\n'+read('node_modules/@stellar/stellar-sdk/LICENSE')
  }
  if(!body)throw Error('Missing license for '+name)
  notices.push(name+' '+pkg.version+' ('+pkg.license+')\n'+body)

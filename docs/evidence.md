@@ -1,5 +1,25 @@
 # FeeTrace evidence | 27–28 December 2026
 
+## Warning cleanup | 28 Dec 2026
+
+Local `warning-cleanup` from P10 `4c77c92`. The build groups generated Stellar transaction XDR separately. The wallet loads on Connect. No warning threshold or runtime security check was relaxed.
+
+| JS bytes | P10 | Cleanup |
+|---|---:|---:|
+| Largest minified file | 621,280 | 336,831 |
+| Initial scripts and preloads | 621,280 | 623,686 |
+| Initial gzip | 132,126 | 133,886 |
+| All minified JS | 709,523 | 713,438 |
+| All gzip | 154,865 | 156,980 |
+
+Node `gzipSync` per file. The split permits separate caching and increases cold-load bytes. `npm run build` passed with 45 runtime notices and no Vite warning. `npm test` passed 18/18 with Node 22.19.0’s experimental MockTimers warning. Both `npm audit` and `npm audit --prefix scripts/p2` returned zero vulnerabilities.
+
+Chrome against local production output passed `node tests/verify.mjs` (three Testnet examples at ledgers 6491013–6491015, keyboard, mobile, rapid switching, offline and stale reads), `node tests/ui.mjs` (desktop, mobile, dated replay) and `node tests/evidence.mjs` (negative cases). Blocked RPC requests during offline testing were intentional.
+
+`node tests/wallet.mjs` without submission passed wrong network, changed shares and simulated rejection with zero sends on a fresh run. Some attempts stopped before the wallet. One traced re-simulation changed the maximum from 107086 to 107088 stroops, correctly invalidating the intent. No tolerance was added.
+
+Chrome loaded the actual `@stellar/varial-sdk@7.0.0` on Connect only, exposed all five required methods and failed closed without an extension. Live extension signing with this SDK remains unverified because the user skipped the sign-only check. The [archived receipt](../evidence/varial-withdrawal.json) from ledger 6483927 predates this migration. Its signature passed offline validation. Changed source, network, fee, missing, duplicate and damaged signatures were rejected. No new transaction or publication.
+
 ## P10 read-only verifier | 28 Dec 2026
 
 P10 adds a local `#verify` page on `p10-verify` from P9 `e521420`. See the [design decisions](p10-design-decisions.md) and [browser checks](../tests/verify.mjs). The verifier uses the same address-based SDK for pasted addresses and examples.

@@ -1,4 +1,4 @@
-import { Networks, StrKey } from '@stellar/stellar-sdk'
+import { connectVarial, wallet } from './varial.ts'
 import proof from '../evidence/testnet.json' with { type: 'json' }
 import {
   receipt,
@@ -248,23 +248,6 @@ $('originalDemo').onclick = () => {
 $('refresh').onclick = () => void refresh()
 window.addEventListener('hashchange', route)
 amount.oninput = () => invalidate()
-const wallet = {
-  async account() {
-    const api = await import('@stellar/freighter-api')
-    const [net, user] = await Promise.all([api.getNetworkDetails(), api.getAddress()])
-    guard(
-      net.networkPassphrase === Networks.TESTNET && StrKey.isValidEd25519PublicKey(user.address),
-      'Select Stellar Testnet in Freighter.',
-    )
-    return user.address
-  },
-  async sign(xdr: string, address: string) {
-    const api = await import('@stellar/freighter-api')
-    const res = await api.signTransaction(xdr, { address, networkPassphrase: Networks.TESTNET })
-    guard(!res.error && res.signerAddress === address && res.signedTxXdr, 'Freighter did not sign.')
-    return res.signedTxXdr
-  },
-}
 $('connect').onclick = async () => {
   alertUser()
   invalidate()
@@ -276,17 +259,13 @@ $('connect').onclick = async () => {
   }
   const n = version
   try {
-    const api = await import('@stellar/freighter-api')
-    guard((await api.isConnected()).isConnected)
-    const access = await api.requestAccess(),
-      a = await wallet.account()
-    guard(!access.error && a === access.address)
+    const a = await connectVarial()
     if (n === version && !main) {
       account = a
       walletLabel()
     }
   } catch {
-    alertUser('Connect Freighter on Stellar Testnet, or keep using the signed-out demo.')
+    alertUser('Connect Varial on Stellar Testnet, or keep using the signed-out demo.')
   }
 }
 $('form').onsubmit = async (ev) => {
@@ -338,7 +317,7 @@ $('sign').onclick = async () => {
     q = quote
   signing = true
   buttons()
-  text('error', 'Checking Freighter and simulating again…')
+  text('error', 'Checking Varial and simulating again…')
   try {
     const r = await withdraw(
       q,

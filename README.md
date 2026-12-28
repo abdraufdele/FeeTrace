@@ -200,7 +200,7 @@ flowchart TD
 | Separate browser-driven, CLI-signed withdrawal | 6472753 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c) |
 | User-approved Varial Chrome extension withdrawal | 6483927 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) |
 
-On **28 December**, the user approved the withdrawal in Varial from the local production preview. [The receipt](evidence/varial-withdrawal.json) records the source signature, burn and transfer. The browser session and user confirmation identify the wallet software. The [27 December test](evidence/p4-withdrawal.json) used an isolated Stellar CLI adapter excluded from the public build. Each withdrawal cost **0.001487 test XLM**.
+On **28 December**, the user approved the withdrawal in Varial from the local production preview. [The receipt](evidence/varial-withdrawal.json) records the source signature, burn and transfer. The browser session and user confirmation identify the wallet software. This receipt predates the SDK migration. **Live Varial extension signing with `@stellar/varial-sdk` 7.0.0 remains unverified.** The [27 December test](evidence/p4-withdrawal.json) used an isolated Stellar CLI adapter excluded from the public build. Each withdrawal cost **0.001487 test XLM**.
 
 The earlier 50 FTUSD exit demonstrates withdrawal during notice. The later one-share tests demonstrate signing after execution. The rejected policy calls were simulations only.
 
@@ -226,7 +226,7 @@ Open the [live demo](https://feetrace-stellar.netlify.app/), [full walkthrough](
 
 ## 7. Developer integration
 
-The frontend is **TypeScript + Vite**, plain HTML/CSS (not a traditional backend or React framework). Contract logic is **Rust + Soroban**; the integration uses Stellar JS SDK, RPC and the Freighter-compatible wallet API.
+The frontend is **TypeScript + Vite**, plain HTML/CSS (not a traditional backend or React framework). Contract logic is **Rust + Soroban**; the integration uses Stellar JS SDK, RPC and the lazily loaded `@stellar/varial-sdk` 7.0.0.
 
 A wallet can reuse the [Earn example](examples/earn.ts) and [typed SDK](src/sdk.ts):
 

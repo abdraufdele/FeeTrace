@@ -76,8 +76,12 @@ try{
   } catch(e) {console.error('Wallet rejected request',e.stack.split('\n').slice(0,5));throw e}
  })
  // Only the test page can reach this adapter. Never add it to production.
- await page.route(origin+'/assets/index.min-*.js',route=>route.fulfill({contentType:'application/javascript',body:
-  'export default { isConnected:async()=>({isConnected:true}),getAddress:()=>walletRequest("address"),requestAccess:()=>walletRequest("address"),getNetworkDetails:()=>walletRequest("network"),signTransaction:(...args)=>walletRequest("sign",args) }'}))
+ let walletLoads=0
+ await page.route(origin+'/assets/index.min-*.js',route=>{
+  walletLoads++
+  return route.fulfill({contentType:'application/javascript',body:
+  'export default { isConnected:async()=>({isConnected:true}),getAddress:()=>walletRequest("address"),requestAccess:()=>walletRequest("address"),getNetworkDetails:()=>walletRequest("network"),signTransaction:(...args)=>walletRequest("sign",args) }'})
+ })
  page.on('request',req=>{
   if(req.method()==='POST'&&req.postDataJSON()?.method==='sendTransaction')sends++
  })
@@ -86,7 +90,9 @@ try{
  const wait=sel=>page.waitForSelector(sel)
  await page.goto(origin)
  await wait('.badge.good')
+ assert.equal(walletLoads,0,'Signed-out passport loaded the wallet SDK')
  await click('connect'); await wait('#alert:not([hidden])')
+ assert.equal(walletLoads,1,'Connect should load the wallet SDK once')
  assert.equal(attempts,0);console.log('Wrong wallet network rejected')
  mode='deny';await click('connect')
  await page.waitForFunction(()=>document.querySelector('#owner').textContent==='Connected wallet')
