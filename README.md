@@ -200,7 +200,9 @@ flowchart TD
 | Separate browser-driven, CLI-signed withdrawal | 6472753 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/eaab433b528647ed2bc070690ca047834f4e3245eef4b20ea214ba021e425c1c) |
 | User-approved Varial Chrome extension withdrawal | 6483927 | [1 FTV for 1.0000006 FTUSD](https://stellar.expert/explorer/testnet/tx/bc5823bb10f455557dbef6481e1e3779a0d42fe3f15fb0eda52f34be41cf1402) |
 
-On **28 December**, the user approved the withdrawal in Varial from the local production preview. [The receipt](evidence/varial-withdrawal.json) records the source signature, burn and transfer. The browser session and user confirmation identify the wallet software. This receipt predates the SDK migration. **Live Varial extension signing with `@stellar/varial-sdk` 7.0.0 remains unverified.** The [27 December test](evidence/p4-withdrawal.json) used an isolated Stellar CLI adapter excluded from the public build. Each withdrawal cost **0.001487 test XLM**.
+On **28 December**, the user approved the [on-chain withdrawal](evidence/varial-withdrawal.json) in Varial through the earlier `@stellar/freighter-api` adapter. The receipt records the signature, burn and transfer at Testnet ledger 6483927. The [27 December test](evidence/p4-withdrawal.json) used an isolated Stellar CLI adapter. Each withdrawal cost **0.001487 test XLM**.
+
+**Varial SDK 7.0.0 signing** passed a separate [Testnet check](docs/evidence.md#varial-sdk-700-signing) on 28 December. The user approved a Bump Sequence to 0 in Chrome through the production wallet adapter. FeeTrace verified the exact transaction and signature locally. Nothing was submitted, so this check produced no withdrawal, fee or ledger entry.
 
 The earlier 50 FTUSD exit demonstrates withdrawal during notice. The later one-share tests demonstrate signing after execution. The rejected policy calls were simulations only.
 

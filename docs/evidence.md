@@ -18,7 +18,17 @@ Chrome against local production output passed `node tests/verify.mjs` (three Tes
 
 `node tests/wallet.mjs` without submission passed wrong network, changed shares and simulated rejection with zero sends on a fresh run. Some attempts stopped before the wallet. One traced re-simulation changed the maximum from 107086 to 107088 stroops, correctly invalidating the intent. No tolerance was added.
 
-Chrome loaded the actual `@stellar/varial-sdk@7.0.0` on Connect only, exposed all five required methods and failed closed without an extension. Live extension signing with this SDK remains unverified because the user skipped the sign-only check. The [archived receipt](../evidence/varial-withdrawal.json) from ledger 6483927 predates this migration. Its signature passed offline validation. Changed source, network, fee, missing, duplicate and damaged signatures were rejected. No new transaction or publication.
+Chrome loaded `@stellar/varial-sdk@7.0.0` on Connect only and failed closed without an extension. The [archived on-chain withdrawal](../evidence/varial-withdrawal.json) at ledger 6483927 used Varial through `@stellar/freighter-api`. Its signature passed offline validation. The tests rejected a changed source, network or fee and missing, duplicate or damaged signatures.
+
+### Varial SDK 7.0.0 signing
+
+**Testnet signing passed at 17:44:27.942 UTC on 28 December 2026.** On commit `67b3146`, the user approved one signature in the Varial Chrome extension. A temporary loopback page used the production [wallet adapter](../src/varial.ts) and [signature checks](../src/signature.ts). The browser and local verifier checked the exact XDR body and one valid Ed25519 signature for the expected Testnet source. The local verifier also matched the signature hint and transaction hash.
+
+- The account was `GDNOPZVEZU2YFMHFDWQYUVXNQVMZQQLDBNXJ3W54TKYZLOOKBME6VBST`.
+- The single operation was Bump Sequence to 0 with a 100-stroop fee limit, previously consumed sequence `27193417930899460` and expiry at 17:54 UTC.
+- The signed transaction hash was `df17d566be54bb4225c8afa957827a4765c3d18d2730fad572a0deacdc2c3534`.
+
+Nothing was broadcast. This check incurred no fee, moved no funds and has no ledger entry. The [manifest](../evidence/manifest.json) records the observed result under `varialSignOnly`. The signed envelope was discarded, so the signature cannot be independently rechecked from this record. The earlier withdrawal remains the on-chain proof.
 
 ## P10 read-only verifier | 28 Dec 2026
 

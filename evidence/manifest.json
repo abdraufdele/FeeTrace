@@ -181,6 +181,23 @@
       "signer": "P2 saver via Stellar CLI"
     }
   },
+  "varialSignOnly": {
+    "sdk": "@stellar/varial-sdk@7.0.0",
+    "commit": "67b3146f5bab72a780d67101f5adbf50fdb38171",
+    "network": "Testnet",
+    "account": "GDNOPZVEZU2YFMHFDWQYUVXNQVMZQQLDBNXJ3W54TKYZLOOKBME6VBST",
+    "verifiedUTC": "2026-12-28T17:44:27.942Z",
+    "transactionHash": "df17d566be54bb4225c8afa957827a4765c3d18d2730fad572a0deacdc2c3534",
+    "sequence": "27193417930899460",
+    "operation": "bumpSequence",
+    "bumpTo": "0",
+    "maxFeeStroops": "100",
+    "expiresUTC": "2026-12-28T17:54:00.000Z",
+    "userApprovedInVarial": true,
+    "exactBodyAndSignatureVerifiedLocally": true,
+    "broadcast": false,
+    "signedEnvelopeRetained": false
+  },
   "sha256": {
     "evidence/varial-withdrawal.json": "eac44968514f17f244334cc70e63e1bc73ea7cd4a619e43bbd64f23550a07ef0",
     "evidence/testnet.json": "10a9d76c96c9f34380008f3bf35c574b756a8bbc8366102ae1cf4e50690926f7",
